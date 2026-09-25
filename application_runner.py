@@ -22,12 +22,31 @@ DUMP_ENGINE = ENGINE_DIR / "jobform_dump.mjs"
 FILL_ENGINE = ENGINE_DIR / "jobform_fill.mjs"
 POLICY_PATH = Path("/home/kavin/jobscan/application_policy.json")
 GOOGLE_SETUP = Path("/home/kavin/.hermes/skills/productivity/google-workspace/scripts/setup.py")
-RESUME_PATH = Path("/home/kavin/Documents/Job_App/Sri_Rajkavin_Resume.pdf")
+GOOGLE_PY = Path("/home/kavin/.hermes/skills/productivity/google-workspace/.venv/bin/python")
+FETCH_CODE = ENGINE_DIR / "fetch_code.py"
+# Uploadable artifacts come from application_policy.json approved_uploads, so the
+# resume, its per-role variants and the transcript can each be used without an
+# engine edit. The allowlist fails closed: no list, or a listed file that is not on
+# disk, means no upload is permitted.
 ALLOWED_ACTIONS = {
-    "wait", "fill", "select", "check", "upload", "click", "textdump", "dump",
+    "wait", "reload", "fill", "type", "select", "check", "upload", "click", "pick_option", "probe",
+    "textdump", "dump", "create_account", "verify_code",
 }
-CLICK_LABEL = re.compile(r"apply|submit|verify|confirm|next|continue|save|agree|accept", re.I)
+CLICK_LABEL = re.compile(
+    r"apply|submit|verify|confirm|next|continue|save|agree|accept|"
+    r"create account|sign up|sign in|register|send code|resend|"
+    # Multi-section portals open their sub-forms with their own controls (Workday's
+    # My Experience sections use Add for work experience, education and websites) and
+    # editing a completed section means stepping back through the flow with Back.
+    # Destructive words (cancel, withdraw, delete, remove) are rejected before this.
+    r"add|edit|back",
+    re.I,
+)
 SUBMIT_LABEL = re.compile(r"submit|send application|apply(?: now)?", re.I)
+ACCOUNT_CREATE = re.compile(r"create account|sign up|register", re.I)
+DESTRUCTIVE_CLICK = re.compile(
+    r"delete|remove|withdraw|cancel|purchase|pay|sign out", re.I
+)
 
 
 def _load_job(job_file):
@@ -74,6 +93,28 @@ def _execute(command, timeout, extra_env=None):
     return result.stdout
 
 
+def _approved_uploads():
+    """Policy allowlist of artifacts that may be uploaded to a form. Fails closed."""
+    try:
+        policy = json.loads(POLICY_PATH.read_text())
+    except (OSError, ValueError) as error:
+        raise ValueError(f"upload policy is unreadable: {error}") from error
+    entries = policy.get("approved_uploads")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("policy lists no approved upload artifacts")
+    allowed = set()
+    for entry in entries:
+        text = str(entry or "").strip()
+        if not text:
+            continue
+        artifact = Path(text).expanduser()
+        if artifact.is_file():
+            allowed.add(artifact.resolve())
+    if not allowed:
+        raise ValueError("no approved upload artifact exists on disk")
+    return allowed
+
+
 def validate_plan(plan, outdir, submit=False):
     if not isinstance(plan, dict) or not isinstance(plan.get("actions"), list):
         raise ValueError("plan must contain an actions list")
@@ -81,6 +122,7 @@ def validate_plan(plan, outdir, submit=False):
         raise ValueError("plan has too many actions")
     submit_clicks = 0
     submit_index = -1
+    approved_uploads = None
     for index, step in enumerate(plan["actions"]):
         if not isinstance(step, dict) or step.get("action") not in ALLOWED_ACTIONS:
             raise ValueError(f"unsupported action at index {index}")
@@ -88,23 +130,63 @@ def validate_plan(plan, outdir, submit=False):
         target = str(step.get("target") or "")
         if "nth" in step:
             raise ValueError("nth selectors are not allowed")
+        scope = step.get("scope")
+        if scope is not None:
+            # A scope narrows the search to one container so a label shared by several
+            # controls (three Workday "Add" buttons) can still be targeted exactly,
+            # without positional nth selectors.
+            if not isinstance(scope, str) or not scope.strip() or len(scope) > 200:
+                raise ValueError("action scope must be a bounded CSS selector")
+            if "nth" in scope:
+                raise ValueError("positional scope selectors are not allowed")
+        if "optional" in step and not isinstance(step["optional"], bool):
+            raise ValueError("optional must be a boolean")
+        section = step.get("section")
+        if section is not None:
+            # Semantic scope: the control under a named section heading. Workday renders
+            # one identical "Add" per section, so the heading is the only stable handle.
+            if not isinstance(section, str) or not section.strip() or len(section) > 60:
+                raise ValueError("action section must be a short section heading")
+            if re.search(r"[<>]", section):
+                raise ValueError("action section must be plain text")
         if len(target) > 500:
             raise ValueError("action target is too long")
         if target.startswith("@label|") and not re.fullmatch(
-            r"@label\|[A-Za-z0-9 /'&,:.-]{2,160}", target
+            r"@label\|[A-Za-z0-9 /'&,:.?()\-]{2,160}", target
         ):
             raise ValueError("label targets must be literal and narrowly scoped")
-        targeted = {"fill", "select", "check", "upload", "click"}
+        targeted = {"fill", "select", "check", "upload", "click", "type"}
         if action in targeted and not target:
             raise ValueError(f"{action} requires a target")
-        if action in {"fill", "select"} and not isinstance(
+        if action in {"fill", "select", "type"} and not isinstance(
             step.get("value"), (str, int, float)
         ):
             raise ValueError(f"{action} requires a scalar value")
-        if action == "upload" and Path(str(step.get("value") or "")).resolve() != RESUME_PATH:
-            raise ValueError("upload path is not an approved profile artifact")
-        if action == "check" and not target.startswith("@label|"):
-            raise ValueError("check requires an exact literal label target")
+        if action == "upload":
+            if approved_uploads is None:
+                approved_uploads = _approved_uploads()
+            requested = Path(str(step.get("value") or "")).expanduser()
+            if not requested.is_file() or requested.resolve() not in approved_uploads:
+                raise ValueError("upload path is not an approved profile artifact")
+        if action == "pick_option":
+            # Workday-style custom dropdown: literal control target plus the option text.
+            if not target.startswith(("@label|", "@button|")):
+                raise ValueError("pick_option requires a literal @label or @button target")
+            if not re.fullmatch(r"@(?:label|button)\|[A-Za-z0-9 /'&,:.?()+-]{2,160}", target):
+                raise ValueError("pick_option target must be literal and narrowly scoped")
+            choice = str(step.get("value") or "").strip()
+            if not choice or len(choice) > 120:
+                raise ValueError("pick_option requires a bounded value")
+            if DESTRUCTIVE_CLICK.search(choice):
+                raise ValueError("pick_option value is destructive")
+        if action == "check":
+            # A literal label is the normal form. A raw element selector is accepted only
+            # together with an explicit scope, which keeps it narrow (a specific container
+            # such as Workday's formField-acceptTermsAndAgreements) and never positional.
+            if not target.startswith("@label|") and not (
+                step.get("scope") and re.fullmatch(r"[A-Za-z0-9 \[\]=\"'.\-_#:()*^$|]+", target)
+            ):
+                raise ValueError("check requires an exact literal label target")
         if action == "click":
             if not re.fullmatch(r"@button\|[A-Za-z0-9 /'&,:.-]{2,120}", target):
                 raise ValueError("clicks require a literal @button target")
@@ -113,8 +195,39 @@ def validate_plan(plan, outdir, submit=False):
             if not CLICK_LABEL.search(target[8:]):
                 raise ValueError("click target is not an approved form control")
             if SUBMIT_LABEL.search(target[8:]):
+                if step.get("optional"):
+                    raise ValueError("a submit click cannot be optional")
                 submit_clicks += 1
                 submit_index = index
+        if action == "create_account":
+            if not re.fullmatch(r"@button\|[A-Za-z0-9 /'&,:.-]{2,120}", target):
+                raise ValueError("create_account requires a literal @button target")
+            label = target[8:]
+            if DESTRUCTIVE_CLICK.search(label):
+                raise ValueError("create_account target is destructive")
+            if not ACCOUNT_CREATE.search(label):
+                raise ValueError("create_account target is not an account-creation control")
+        if action == "verify_code":
+            field = str(step.get("field") or "")
+            confirm = str(step.get("confirm") or "")
+            if not field or len(field) > 300:
+                raise ValueError("verify_code requires a bounded field target")
+            if not re.fullmatch(r"@button\|[A-Za-z0-9 /'&,:.?-]{2,120}", confirm):
+                raise ValueError("verify_code confirm must be a literal @button target")
+            clabel = confirm[8:]
+            if DESTRUCTIVE_CLICK.search(clabel):
+                raise ValueError("verify_code confirm is destructive")
+            if not CLICK_LABEL.search(clabel):
+                raise ValueError("verify_code confirm is not an approved control")
+            if SUBMIT_LABEL.search(clabel):
+                submit_clicks += 1
+                submit_index = index
+            if not str(step.get("gmail_query") or "").strip() or len(str(step.get("gmail_query"))) > 300:
+                raise ValueError("verify_code requires a bounded gmail_query")
+            if not 0 <= int(step.get("max_wait_ms") or 90000) <= 120000:
+                raise ValueError("verify_code wait exceeds the time limit")
+            if "code" in step or "code_file" in step or "value" in step:
+                raise ValueError("verification code must not be embedded in the plan")
         if action == "wait" and not 0 <= int(step.get("ms") or 1000) <= 15000:
             raise ValueError("wait exceeds 15 seconds")
 
@@ -138,6 +251,14 @@ def _origin(url):
     parsed = urllib.parse.urlsplit(str(url))
     port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
     return parsed.scheme.lower(), (parsed.hostname or "").lower(), port
+
+
+def _gmail_authenticated():
+    auth = subprocess.run(
+        [str(GOOGLE_PY), str(GOOGLE_SETUP), "--check"],
+        capture_output=True, text=True, timeout=40, check=False,
+    )
+    return auth.returncode == 0 and "AUTHENTICATED" in auth.stdout
 
 
 def _deterministic_preflight(job_file, plan):
@@ -168,15 +289,18 @@ def _deterministic_preflight(job_file, plan):
     if missing:
         raise ValueError("required fields are not resolved: " + ", ".join(missing[:8]))
 
-    if "greenhouse" in (dump.get("portal_fingerprints") or []):
-        if not policy.get("greenhouse_code_access_confirmed"):
-            raise ValueError("Greenhouse code mailbox access is not approved")
-        auth = subprocess.run(
-            [sys.executable, str(GOOGLE_SETUP), "--check"],
-            capture_output=True, text=True, timeout=30, check=False,
-        )
-        if auth.returncode != 0 or "AUTHENTICATED" not in auth.stdout:
-            raise ValueError("Gmail OAuth is not authenticated for Greenhouse verification")
+    actions = plan["actions"]
+    uses_verify = any(s.get("action") == "verify_code" for s in actions)
+    uses_creation = any(s.get("action") == "create_account" for s in actions)
+    is_greenhouse = "greenhouse" in (dump.get("portal_fingerprints") or [])
+    if uses_verify and not policy.get("verification_code_access_confirmed"):
+        raise ValueError("verification-code mailbox access is not approved by policy")
+    if is_greenhouse and not policy.get("greenhouse_code_access_confirmed"):
+        raise ValueError("Greenhouse code mailbox access is not approved")
+    if uses_creation and not policy.get("account_creation_confirmed"):
+        raise ValueError("account creation is not approved by policy")
+    if (uses_verify or uses_creation or is_greenhouse) and not _gmail_authenticated():
+        raise ValueError("Gmail OAuth is not authenticated for verification codes")
     return dump
 
 
@@ -241,7 +365,12 @@ def build_confirmation_evidence(job_file, output_file):
 
 def run_dump(job_file, output_file, timeout=100):
     job = _load_job(job_file)
-    stdout = _execute(["node", str(DUMP_ENGINE), job["url"], "90000"], timeout)
+    environment = {}
+    if os.environ.get("JOBFORM_STORAGE"):
+        # reuse the authenticated session when one is persisted, so a multi-step portal
+        # dumps the step it is actually sitting on
+        environment["JOBFORM_STORAGE"] = os.environ["JOBFORM_STORAGE"]
+    stdout = _execute(["node", str(DUMP_ENGINE), job["url"], "90000"], timeout, extra_env=environment)
     parsed = json.loads(stdout)
     if not isinstance(parsed, dict):
         raise ValueError("dump engine output must be a JSON object")
@@ -271,6 +400,9 @@ def run_fill(job_file, plan_file, outdir, submit=False, timeout=180, authorizati
             "JOBFORM_AUTHORIZATION": str(Path(authorization).resolve()),
             "JOBFORM_QUEUE_CLI": str(Path(application_queue.__file__).resolve()),
         }
+    environment["JOBFORM_CODE_FETCH"] = f"{GOOGLE_PY} {FETCH_CODE}"
+    if os.environ.get("JOBFORM_STORAGE"):
+        environment["JOBFORM_STORAGE"] = os.environ["JOBFORM_STORAGE"]
     return _execute(command, timeout, extra_env=environment)
 
 
@@ -287,6 +419,8 @@ def main(argv=None):
     fill.add_argument("--submit", action="store_true")
     fill.add_argument("--result")
     fill.add_argument("--authorization")
+    # SPA plans that walk several steps legitimately need more than the default.
+    fill.add_argument("--timeout", type=int, default=180)
     evidence = sub.add_parser("evidence")
     evidence.add_argument("job_file")
     evidence.add_argument("output_file")
@@ -303,6 +437,7 @@ def main(argv=None):
     elif args.command == "fill":
         output = run_fill(
             args.job_file, args.plan_file, args.outdir, submit=args.submit,
+            timeout=max(30, min(900, args.timeout)),
             authorization=args.authorization,
         )
         if args.result:

@@ -80,6 +80,29 @@ def test_plan_rejects_unknown_actions_and_arbitrary_uploads(tmp_path):
             raise AssertionError("unsafe plan was accepted")
 
 
+def test_click_policy_allows_section_controls_and_still_blocks_destructive_targets(tmp_path):
+    outdir = tmp_path / "run" / "artifacts"
+    # Opening a sub-form is allowed, because multi-section portals need it.
+    runner.validate_plan(
+        {"actions": [{"action": "click", "target": "@button|Add"}]}, outdir, submit=False
+    )
+    for bad in ("@button|Delete", "@button|Remove", "@button|Withdraw application"):
+        try:
+            runner.validate_plan({"actions": [{"action": "click", "target": bad}]}, outdir, submit=False)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"destructive click target was accepted: {bad}")
+    try:
+        runner.validate_plan(
+            {"actions": [{"action": "click", "target": "@button|Learn more"}]}, outdir, submit=False
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unrecognised click target was accepted")
+
+
 def test_security_code_actions_are_not_supported(tmp_path):
     outdir = tmp_path / "run" / "artifacts"
     plan = {"actions": [{
@@ -209,3 +232,49 @@ def test_confirmation_rejects_cross_origin_and_uses_only_last_textdump(tmp_path)
             pass
         else:
             raise AssertionError("cross-origin/pre-submit text produced false confirmation")
+
+
+def test_upload_paths_come_from_the_policy_allowlist(tmp_path, monkeypatch):
+    resume = tmp_path / "resume.pdf"
+    resume.write_bytes(b"%PDF-1.4")
+    transcript = tmp_path / "Transcript.pdf"
+    transcript.write_bytes(b"%PDF-1.4")
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps({
+        "full_auto_submit": True,
+        "approved_uploads": [str(resume), str(transcript)],
+    }))
+    monkeypatch.setattr(runner, "POLICY_PATH", policy)
+    outdir = tmp_path / "run" / "artifacts"
+
+    for allowed in (resume, transcript):
+        runner.validate_plan(
+            {"actions": [{"action": "upload", "target": "input[type=file]", "value": str(allowed)}]},
+            outdir, submit=False,
+        )
+
+    missing = tmp_path / "not-on-disk.pdf"
+    for value in (str(missing), "/etc/passwd"):
+        try:
+            runner.validate_plan(
+                {"actions": [{"action": "upload", "target": "input[type=file]", "value": value}]},
+                outdir, submit=False,
+            )
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"upload path outside the allowlist was accepted: {value}")
+
+
+def test_upload_fails_closed_when_policy_has_no_allowlist(tmp_path, monkeypatch):
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps({"full_auto_submit": True}))
+    monkeypatch.setattr(runner, "POLICY_PATH", policy)
+    plan = {"actions": [{"action": "upload", "target": "input[type=file]", "value": "/etc/hosts"}]}
+
+    try:
+        runner.validate_plan(plan, tmp_path / "run" / "artifacts", submit=False)
+    except ValueError as error:
+        assert "approved" in str(error)
+    else:
+        raise AssertionError("missing allowlist did not fail closed")
