@@ -24,6 +24,15 @@ TRACKING_QUERY_PREFIXES = ("utm_",)
 TRACKING_QUERY_KEYS = {"trk", "trackingid", "ref", "source"}
 MAX_ATTEMPTS = 3
 
+# Confirmation artifacts are anchored to the process temp dir, which is where
+# registry_cli.make_run_dir() actually creates its dirs (tempfile.mkdtemp honours
+# TMPDIR). This host sets TMPDIR to a private scratch dir, so anchoring on a
+# hardcoded /tmp rejected the scanner's OWN run dirs and would have blocked the
+# submitting -> submitted transition on every real submission. /tmp stays
+# accepted as the default temp dir. The sg-grad-scanner- prefix check below is
+# what actually proves the artifact came from a scanner run, not an arbitrary path.
+RUN_DIR_BASES = tuple({Path(tempfile.gettempdir()).resolve(), Path("/tmp").resolve()})
+
 
 def _utc_now(now=None):
     value = now or datetime.now(timezone.utc)
@@ -353,7 +362,7 @@ def _validate_confirmation(row, evidence):
             raise ValueError("confirmation URL is not bound to the queued job origin")
         if not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise ValueError("confirmation artifact SHA-256 is required")
-        if not artifact.is_file() or not artifact.is_relative_to(Path("/tmp").resolve()):
+        if not artifact.is_file() or not any(artifact.is_relative_to(base) for base in RUN_DIR_BASES):
             raise ValueError("confirmation artifact must exist in a private run directory")
         if not any(part.startswith("sg-grad-scanner-") for part in artifact.parts):
             raise ValueError("confirmation artifact is not in a scanner run directory")

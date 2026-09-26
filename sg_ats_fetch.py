@@ -42,7 +42,7 @@ GREENHOUSE_BOARDS = [
 LEVER_COMPANIES = ['ninjavan']
 WORKABLE_ACCOUNTS = ['qcp-group', 'genesis']
 
-KEYWORDS = re.compile(r'graduate|entry.level|junior|associate|fresh|trainee|analyst program|academy', re.I)
+KEYWORDS = re.compile(r'graduate|entry.level|junior|associate|fresh|trainee|analyst program|academy|\banalyst\b', re.I)
 NON_FULL_TIME = re.compile(
     r'\bintern(?:ship)?\b|\bco[- ]?op\b|\battachment\b|\bpart[- ]?time\b|'
     r'\bcontract(?:or)?\b|\btemporary\b|\btemp\b|\bapprentice(?:ship)?\b|\bcasual\b',
@@ -60,7 +60,17 @@ LI_QUERIES = [
     'software engineer trainee', 'associate engineer', 'graduate developer',
     'cloud engineer', 'backend engineer', 'AI engineer', 'research engineer',
 ]
-DOMAINS = re.compile(r'software|engineer|developer|machine learning|\bml\b|\bai\b|data scien|quant|robotic|electrical|embedded|firmware|full.stack|backend|platform|infrastructure|devops|reliability|analytics', re.I)
+# Domain nouns. The markets/quant finance nouns matter as much as the software
+# ones: a front-office title such as "Currencies & Emerging Markets, Trading
+# Assistant - Analyst" contains no software noun at all, so a software-only list
+# silently discards it. That exact role sat unread on a registered portal for 24
+# days (posted 02/09/2026, found 26/09/2026) for this reason.
+# Word boundaries keep "marketing" from matching "market".
+MARKETS_DOMAINS = (
+    r'\btrading\b|\bmarkets?\b|\bcurrenc(?:y|ies)\b|\bcommodit(?:y|ies)\b|'
+    r'\bequit(?:y|ies)\b|fixed income|\btreasury\b|\bportfolio\b|\binvestment\b'
+)
+DOMAINS = re.compile(r'software|engineer|developer|machine learning|\bml\b|\bai\b|data scien|quant|robotic|electrical|embedded|firmware|full.stack|backend|platform|infrastructure|devops|reliability|analytics|' + MARKETS_DOMAINS, re.I)
 SG_HINT = re.compile(r'singapore|\bsg\b|\(sg\)', re.I)
 
 def is_full_time_grad(title):

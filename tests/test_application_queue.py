@@ -1,8 +1,11 @@
 import hashlib
+import shutil
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import application_queue as aq
+import registry_cli
 
 NOW = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -312,3 +315,69 @@ def test_blocked_job_is_not_reclaimed(tmp_path):
 
     assert aq.claim_next(db_path=db, now=NOW + timedelta(days=10)) is None
     assert aq.list_jobs(db_path=db)[0]["status"] == "blocked"
+
+
+def _confirmation_evidence(claimed, artifact):
+    return {
+        "kind": "confirmation_page",
+        "job_id": claimed["source_job_id"],
+        "final_url": claimed["url"],
+        "confirmation_text": "Thank you, your application was received",
+        "artifact_path": str(artifact),
+        "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+    }
+
+
+def test_confirmation_artifact_from_a_real_run_dir_is_accepted(tmp_path, monkeypatch):
+    """The scanner's OWN run dirs must satisfy the artifact check.
+
+    registry_cli.make_run_dir() calls tempfile.mkdtemp, which honours TMPDIR, and
+    this host sets TMPDIR to a private scratch dir. Anchoring the check on a
+    hardcoded /tmp therefore rejected artifacts the scanner itself produced,
+    which would have blocked every submitting -> submitted transition on the
+    first real submission. This test uses the real make_run_dir() rather than a
+    fixture so the coupling cannot silently return.
+    """
+    monkeypatch.setattr(aq.registry_cli, "validate_careers_url", lambda url: None)
+    db = tmp_path / "queue.sqlite3"
+    aq.enqueue_jobs([_job()], db_path=db, validate_url=_public, now=NOW)
+    claimed = aq.claim_next(db_path=db, now=NOW)
+    aq.mark_submitting(claimed["id"], claimed["claim_token"], db_path=db, now=NOW)
+
+    run_dir = Path(registry_cli.make_run_dir())
+    try:
+        artifact = run_dir / "final.png"
+        artifact.write_bytes(b"receipt")
+        aq.mark_submitted(
+            claimed["id"], claimed["claim_token"],
+            _confirmation_evidence(claimed, artifact), db_path=db, now=NOW,
+        )
+    finally:
+        shutil.rmtree(run_dir, ignore_errors=True)
+
+    assert aq.list_jobs(db_path=db)[0]["status"] == "submitted"
+
+
+def test_confirmation_artifact_outside_a_scanner_run_dir_is_still_rejected(tmp_path, monkeypatch):
+    """Anchoring on the temp dir must not become blanket acceptance: an
+    arbitrary temp subdirectory has no sg-grad-scanner- component and is refused.
+    """
+    monkeypatch.setattr(aq.registry_cli, "validate_careers_url", lambda url: None)
+    db = tmp_path / "queue.sqlite3"
+    aq.enqueue_jobs([_job()], db_path=db, validate_url=_public, now=NOW)
+    claimed = aq.claim_next(db_path=db, now=NOW)
+    aq.mark_submitting(claimed["id"], claimed["claim_token"], db_path=db, now=NOW)
+
+    artifact = tmp_path / "some-other-dir" / "final.png"
+    artifact.parent.mkdir()
+    artifact.write_bytes(b"receipt")
+
+    try:
+        aq.mark_submitted(
+            claimed["id"], claimed["claim_token"],
+            _confirmation_evidence(claimed, artifact), db_path=db, now=NOW,
+        )
+    except ValueError as error:
+        assert "run directory" in str(error)
+    else:
+        raise AssertionError("artifact outside a scanner run dir was accepted")
