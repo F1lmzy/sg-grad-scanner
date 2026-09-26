@@ -33,6 +33,30 @@ MAX_ATTEMPTS = 3
 # what actually proves the artifact came from a scanner run, not an arbitrary path.
 RUN_DIR_BASES = tuple({Path(tempfile.gettempdir()).resolve(), Path("/tmp").resolve()})
 
+# --- Description-based eligibility evidence ---------------------------------
+# A title can be genuinely entry-band while containing no entry-band word at all
+# ("Machinery Engineer": the JD states a Bachelor's floor and no experience
+# requirement, but the title trips every keyword list). Rather than widen the
+# vocabulary until it swallows non-target roles, a role whose title fails the
+# entry-band keyword check may qualify on hash-pinned JD evidence instead. The
+# evidence is a captured page in a private run dir plus a verbatim quote, so the
+# claim is auditable rather than asserted.
+DEGREE_FLOOR = re.compile(
+    r"\bbachelor|\bdegree\b|b\.?\s?sc\b|b\.?\s?eng\b|bachelor'?s\b", re.I,
+)
+# Any stated years-of-experience floor disqualifies the evidence. Note this must
+# not fire on "Minimum Bachelor Degree" (no digits) or on degree-only phrasing.
+EXPERIENCE_REQUIRED = re.compile(
+    r"(?:at least|minimum(?:\s+of)?|min\.?|requires?)\s*\d+\s*\+?\s*years?"
+    r"|\b\d+\s*\+?\s*years?\s+(?:of\s+)?(?:relevant\s+|related\s+|proven\s+|working\s+|industry\s+)?experience"
+    r"|\b\d+\s*[-\u2013to]{1,3}\s*\d+\s*years?\b",
+    re.I,
+)
+# Unambiguous non-full-time signals, safe to test against a whole JD body.
+JD_BODY_EXCLUDED = re.compile(
+    r"\b(?:intern(?:ship)?|apprentice(?:ship)?|part[-\s]?time|co[-\s]?op)\b", re.I,
+)
+
 
 def _utc_now(now=None):
     value = now or datetime.now(timezone.utc)
@@ -59,18 +83,82 @@ def normalize_url(url):
     ))
 
 
+def _url_origin(url):
+    parsed = urllib.parse.urlsplit(str(url))
+    port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+    return parsed.scheme.lower(), (parsed.hostname or "").lower(), port
+
+
+def _jd_evidence_allows(job, evidence):
+    """Allow an entry-band role whose TITLE carries no entry-band word.
+
+    Requires a hash-pinned page capture in a private scanner run dir plus a
+    verbatim quote from it, so the exemption rests on auditable description text
+    rather than an assertion. Hard exclusions (non-full-time, senior) are still
+    applied to the title by _eligible() before this is reached.
+    """
+    if not isinstance(evidence, dict):
+        return False, "not a full-time graduate/entry-level title"
+    if evidence.get("no_experience_required") is not True:
+        return False, "JD evidence must assert no_experience_required is true"
+    artifact_raw = str(evidence.get("artifact_path") or "").strip()
+    digest = str(evidence.get("artifact_sha256") or "").strip().lower()
+    source_url = str(evidence.get("url") or "").strip()
+    quote = str(evidence.get("evidence_quote") or "").strip()
+    if not artifact_raw or not source_url or not quote:
+        return False, "JD evidence is incomplete"
+
+    artifact = Path(artifact_raw)
+    if not any(artifact.is_relative_to(base) for base in RUN_DIR_BASES):
+        return False, "JD evidence must live in a private run directory"
+    if not any(part.startswith("sg-grad-scanner-") for part in artifact.parts):
+        return False, "JD evidence is not in a scanner run directory"
+    if not artifact.is_file():
+        return False, "JD evidence artifact is missing"
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        return False, "JD evidence SHA-256 is required"
+
+    raw_bytes = artifact.read_bytes()
+    if hashlib.sha256(raw_bytes).hexdigest() != digest:
+        return False, "JD evidence hash mismatch"
+    text = raw_bytes.decode("utf-8", "replace")
+    if len(text) < 800:
+        return False, "JD evidence capture is too short to be a posting"
+    if quote not in text:
+        return False, "JD evidence quote is not present in the capture"
+    if _url_origin(source_url) != _url_origin(job.get("url")):
+        return False, "JD evidence URL is not bound to the job origin"
+
+    if EXPERIENCE_REQUIRED.search(text):
+        return False, "JD evidence shows a years-of-experience requirement"
+    if JD_BODY_EXCLUDED.search(text):
+        return False, "JD evidence indicates a non-full-time role"
+    if SENIOR.search(quote) and not re.search(r"\b(junior|graduate|entry|associate)\b", quote, re.I):
+        return False, "JD evidence indicates a senior role"
+    if not DEGREE_FLOOR.search(quote):
+        return False, "JD evidence must quote the stated degree floor"
+    if not re.search(r"full[-\s]?time", text, re.I):
+        return False, "JD evidence does not show a full-time schedule"
+    return True, None
+
+
 def _eligible(job):
     title = str(job.get("title") or "").strip()
     location = str(job.get("location") or "").strip()
-    if not scanner.is_full_time_grad(title):
-        return False, "not a full-time graduate/entry-level title"
-    if not TARGET_DOMAIN.search(title):
-        return False, "outside target technical domains"
+    # Hard exclusions are decided on the title and cannot be overridden by
+    # description evidence.
+    if scanner.NON_FULL_TIME.search(title):
+        return False, "not a full-time role"
     if SENIOR.search(title) and not re.search(r"\b(junior|graduate|entry|associate)\b", title, re.I):
         return False, "senior role"
+    if not TARGET_DOMAIN.search(title):
+        return False, "outside target technical domains"
     if not scanner.SG_HINT.search(location) and not scanner.SG_HINT.search(title):
         return False, "location is not explicitly Singapore"
-    return True, None
+    if scanner.is_full_time_grad(title):
+        return True, None
+    # Title carries no entry-band word; fall back to description evidence.
+    return _jd_evidence_allows(job, job.get("jdexp"))
 
 
 def _connect(db_path=None):
