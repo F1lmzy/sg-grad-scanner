@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Jobscan application profile",
+  "type": "object",
+  "required": ["identity", "contact", "education", "work_authorization", "residency", "uploads"],
+  "properties": {
+    "version": {"type": ["integer", "string"]},
+    "identity": {
+      "type": "object",
+      "required": ["legal_name", "first_name", "last_name"],
+      "properties": {
+        "legal_name": {"type": "string", "minLength": 1},
+        "first_name": {"type": "string", "minLength": 1},
+        "middle_name": {"type": ["string", "null"]},
+        "last_name": {"type": "string", "minLength": 1},
+        "preferred_name": {"type": ["string", "null"]}
+      }
+    },
+    "contact": {
+      "type": "object",
+      "required": ["email", "phone_digits_only"],
+      "properties": {
+        "email": {"type": "string", "format": "email"},
+        "alt_email": {"type": ["string", "null"]},
+        "phone_display": {"type": "string"},
+        "phone_digits_only": {"type": "string"},
+        "phone_country_code": {"type": "string"},
+        "linkedin_url": {"type": ["string", "null"]},
+        "github_url": {"type": ["string", "null"]},
+        "location": {"type": "string"},
+        "postal_code": {"type": "string"}
+      }
+    },
+    "residency": {
+      "type": "object",
+      "required": ["nationality", "citizenship", "is_citizen_or_pr"],
+      "properties": {
+        "nationality": {"type": "string"},
+        "citizenship": {"type": "string"},
+        "sg_status": {"type": "string"},
+        "pass_type": {"type": ["string", "null"]},
+        "country_of_residence": {"type": "string"},
+        "country_of_birth": {"type": "string"},
+        "is_citizen_or_pr": {"type": ["string", "boolean"]},
+        "completed_national_service": {"type": ["string", "boolean"]}
+      }
+    },
+    "work_authorization": {
+      "type": "object",
+      "required": ["needs_sponsorship"],
+      "properties": {
+        "needs_sponsorship": {"type": "boolean"},
+        "sponsorship_answer": {"type": "string"},
+        "work_pass_required": {"type": "boolean"},
+        "unrestricted_right_to_work": {"type": "boolean"}
+      }
+    },
+    "education": {
+      "type": "object",
+      "required": ["degree", "school", "grad_month_year"],
+      "properties": {
+        "degree": {"type": "string"},
+        "school": {"type": "string"},
+        "start_month_year": {"type": "string"},
+        "grad_month_year": {"type": "string"},
+        "gpa": {"type": "string"},
+        "gpa_normalized": {"type": "string"}
+      }
+    },
+    "uploads": {
+      "type": "object",
+      "required": ["resume_pdf"],
+      "properties": {
+        "resume_pdf": {"type": "string"},
+        "resume_variants": {"type": "object"},
+        "transcript_pdf": {"type": ["string", "null"]}
+      }
+    },
+    "field_overrides": {"type": "object", "additionalProperties": {"type": ["string", "number", "boolean"]}},
+    "salary": {"type": "object", "properties": {
+      "expectations_policy": {"type": "string"},
+      "expected_monthly_sgd": {"type": ["number", "string", "null"]}
+    }}
+  },
+  "additionalProperties": true
+}

@@ -10,7 +10,7 @@ matter how often the portal is rechecked.
 
 import pytest
 
-import application_queue
+from jobscan.apply import queue as application_queue
 import sg_ats_fetch
 
 
@@ -133,3 +133,43 @@ def test_a_stale_coverage_gap_is_not_a_silent_one():
     blocked = ["Machinery Engineer", "Engineer (Switchgears)"]
     still_blocked = [t for t in blocked if not eligible(t)]
     assert still_blocked, "plain-Engineer gap appears to be closed; update the docs"
+
+
+def test_the_unspaced_fullstack_spelling_is_now_in_scope():
+    """IBM *Associate Application Consultant-Experience FullStack* req 135306:
+    verified entry-band (Bachelor's floor, no years floor, Position type Entry
+    Level) but the queue refused it as "outside target technical domains" because
+    the camel-case spelling carries no separator, so `full.stack` never fired."""
+    assert sg_ats_fetch.DOMAINS.search("FullStack")
+    assert application_queue.TARGET_DOMAIN.search("FullStack")
+    assert eligible("Associate Application Consultant-Experience FullStack")
+    # A plain "Full Stack Developer" is in-scope but still needs an entry-band
+    # word, exactly like "Machinery Engineer".
+    assert sg_ats_fetch.DOMAINS.search("Full Stack Developer")
+    assert not eligible("Full Stack Developer")
+    assert eligible("Graduate Full Stack Developer")
+    assert eligible("Full-Stack Developer (Junior)")
+
+
+@pytest.mark.parametrize("title", [
+    "Trader",
+    "Junior Trader",
+    "Quantitative Trader",
+    "Graduate Trader",
+])
+def test_trader_titles_are_in_scope(title):
+    """DRW req 8210375 (posting text: "As a Junior Trader...") and QCP Capital's
+    Junior Trader were both invisible to the domain gate: `\\btrading\\b` does not
+    match "Trader", so neither the fetch layer nor the queue could see them.
+    Admission still needs an entry-band word or hash-pinned JD evidence."""
+    assert sg_ats_fetch.DOMAINS.search(title), f"{title} should be a markets noun"
+    assert application_queue.TARGET_DOMAIN.search(title)
+
+
+def test_trader_wording_still_requires_an_entry_band_word():
+    """"Trader" carries no entry-band word, so it is in-scope but not admitted on
+    the title alone -- the same shape as "Machinery Engineer"."""
+    assert sg_ats_fetch.DOMAINS.search("Trader")
+    assert not eligible("Trader")
+    assert "graduate/entry-level title" in (reason("Trader") or "")
+    assert eligible("Graduate Trader")

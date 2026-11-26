@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "_note": "Deterministic label -> profile path rules. 'match' is a case-insensitive regex over the normalized label. Specific rules first; field_overrides in application_config.json always win. Dynamic fields (resume, transcript, salary, years-of-experience, cover letter, history) are handled in jobscan/apply/rules.py.",
+  "rules": [
+    {
+      "match": "^(?:first|given) names?(?: \\(.*\\))?$",
+      "value": "identity.first_name",
+      "kind": "text"
+    },
+    {
+      "match": "^(?:last|family|surname) names?(?: \\(.*\\))?$",
+      "value": "identity.last_name",
+      "kind": "text"
+    },
+    {
+      "match": "^(?:full|legal) name$",
+      "value": "identity.legal_name",
+      "kind": "text"
+    },
+    {
+      "match": "preferred name|nickname|name you (?:prefer|go by)",
+      "value": "identity.preferred_name",
+      "kind": "text"
+    },
+    {
+      "match": "middle name|middle initial",
+      "value": "identity.middle_name",
+      "kind": "text"
+    },
+    {
+      "match": "alternate e.?mail|other e.?mail|secondary e.?mail",
+      "value": "contact.alt_email",
+      "kind": "text"
+    },
+    {
+      "match": "^(?!.*alternate)(?!.*other)(?!.*secondary).*(?:e.?mail|email address)",
+      "value": "contact.email",
+      "kind": "text"
+    },
+    {
+      "match": "country (?:phone )?code|dial(?:ling)? code",
+      "value": "contact.phone_country_code",
+      "kind": "text"
+    },
+    {
+      "match": "phone|mobile|contact number|telephone",
+      "value": "contact.phone_digits_only",
+      "kind": "text"
+    },
+    {
+      "match": "address line 1|street address|street name|address 1",
+      "value": "address.line1",
+      "kind": "text"
+    },
+    {
+      "match": "address line 2|apartment|unit|building",
+      "value": "address.line2",
+      "kind": "text"
+    },
+    {
+      "match": "^(?:city|town|locality)$",
+      "value": "address.city",
+      "kind": "text"
+    },
+    {
+      "match": "postal|zip|post code",
+      "value": "address.postal_code",
+      "kind": "text"
+    },
+    {
+      "match": "country of residence|residence country|current country",
+      "value": "address.country",
+      "kind": "choice"
+    },
+    {
+      "match": "nationality|country of citizenship",
+      "value": "residency.nationality",
+      "kind": "choice"
+    },
+    {
+      "match": "citizenship",
+      "value": "residency.citizenship",
+      "kind": "choice"
+    },
+    {
+      "match": "country of birth|place of birth",
+      "value": "residency.country_of_birth",
+      "kind": "choice"
+    },
+    {
+      "match": "pass type|visa type|current pass|immigration status",
+      "value": "residency.pass_type",
+      "kind": "choice"
+    },
+    {
+      "match": "national service|ns status|served ns",
+      "value": "residency.completed_national_service",
+      "kind": "choice"
+    },
+    {
+      "match": "right to work|work without sponsorship|unrestricted right",
+      "value": "work_authorization.unrestricted_right_to_work",
+      "kind": "bool"
+    },
+    {
+      "match": "require (?:work |employment )?sponsorship|need (?:work |employment )?sponsorship|sponsorship required",
+      "value": "work_authorization.sponsorship_answer",
+      "kind": "choice"
+    },
+    {
+      "match": "work authori[sz]ation|work eligibility|legally (?:able|entitled) to work",
+      "value": "work_authorization.sponsorship_answer",
+      "kind": "choice"
+    },
+    {
+      "match": "degree|qualification|highest education|education level",
+      "value": "education.degree",
+      "kind": "choice"
+    },
+    {
+      "match": "university|school|institution|college|alma mater",
+      "value": "education.school",
+      "kind": "text"
+    },
+    {
+      "match": "gpa|cgpa|grade point|academic score",
+      "value": "education.gpa",
+      "kind": "text"
+    },
+    {
+      "match": "graduation|expected graduation|date of graduation|completion date",
+      "value": "education.grad_month_year",
+      "kind": "text"
+    },
+    {
+      "match": "start (?:date|month).*(?:study|degree|university)|education start",
+      "value": "education.start_month_year",
+      "kind": "text"
+    },
+    {
+      "match": "exchange|study abroad",
+      "value": "education.exchange",
+      "kind": "text"
+    },
+    {
+      "match": "high school|secondary school|pre.?university",
+      "value": "education.high_school",
+      "kind": "text"
+    },
+    {
+      "match": "current employer|present employer|company you (?:currently )?work",
+      "value": "employment_status.current_employer",
+      "kind": "text"
+    },
+    {
+      "match": "current (?:job )?title|present position|current role",
+      "value": "employment_status.current_title",
+      "kind": "text"
+    },
+    {
+      "match": "currently employed|are you employed",
+      "value": "employment_status.currently_employed",
+      "kind": "bool"
+    },
+    {
+      "match": "willing to relocate|open to relocation|relocation",
+      "value": "screening_defaults.willing_to_relocate",
+      "kind": "choice"
+    },
+    {
+      "match": "willing to travel|travel requirement|business travel",
+      "value": "screening_defaults.willing_to_travel",
+      "kind": "choice"
+    },
+    {
+      "match": "work onsite|on.?site work|report to (?:the )?office",
+      "value": "screening_defaults.willing_to_work_onsite",
+      "kind": "choice"
+    },
+    {
+      "match": "preferred (?:work )?location|location preference",
+      "value": "screening_defaults.preferred_work_location",
+      "kind": "choice"
+    },
+    {
+      "match": "linkedin",
+      "value": "contact.linkedin_url",
+      "kind": "text"
+    },
+    {
+      "match": "github",
+      "value": "contact.github_url",
+      "kind": "text"
+    },
+    {
+      "match": "portfolio|personal website|website url",
+      "value": "links.portfolio",
+      "kind": "text"
+    },
+    {
+      "match": "skills|technical skills|key skills",
+      "value": "skills",
+      "kind": "text"
+    },
+    {
+      "match": "languages?|language proficiency",
+      "value": "language_proficiency",
+      "kind": "text"
+    },
+    {
+      "match": "publications?|papers?|journal",
+      "value": "publications",
+      "kind": "text"
+    },
+    {
+      "match": "^projects?$|side projects",
+      "value": "projects",
+      "kind": "text"
+    },
+    {
+      "match": "references?|referees?",
+      "value": "references",
+      "kind": "text"
+    },
+    {
+      "match": "earliest start|available from|availability date",
+      "value": "availability.earliest_start_date",
+      "kind": "text"
+    },
+    {
+      "match": "notice period|notice",
+      "value": "availability.notice_period_days",
+      "kind": "text"
+    }
+  ]
+}

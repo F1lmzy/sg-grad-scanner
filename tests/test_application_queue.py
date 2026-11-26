@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import application_queue as aq
+from jobscan.apply import queue as aq
 import registry_cli
 
 NOW = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)

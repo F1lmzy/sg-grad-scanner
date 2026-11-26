@@ -1,7 +1,7 @@
 import json
 from types import SimpleNamespace
 
-import application_runner as runner
+from jobscan.apply import runner
 
 
 def _job_file(tmp_path, url="https://careers.example.com/jobs/1?x=a&y=b"):

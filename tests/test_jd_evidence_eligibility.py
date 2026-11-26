@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-import application_queue as aq
+from jobscan.apply import queue as aq
 import registry_cli
 
 JOB = {
@@ -229,3 +229,70 @@ def test_minimum_bachelor_degree_is_not_read_as_an_experience_floor():
     assert not aq.EXPERIENCE_REQUIRED.search("Minimum Bachelor Degree in Electrical Engineering")
     assert aq.EXPERIENCE_REQUIRED.search("Minimum 2 years of relevant experience")
     assert aq.EXPERIENCE_REQUIRED.search("2-3 years working experience")
+
+
+# --- A markets title with no entry-band word -----------------------------------
+# DRW *Trader* (Greenhouse drweng req 8210375, posting text "As a Junior Trader...")
+# and QCP Capital's *Junior Trader* were both blocked twice over: the domain gate
+# did not know the word "Trader", and the title carries no entry-band word. The
+# vocabulary fix puts them in scope; these tests pin that description evidence can
+# now actually admit them, which is what the scanner's queue-rejected-title path
+# depends on.
+DRW_JOB = {
+    "company": "DRW",
+    "title": "Trader",
+    "location": "Singapore",
+    "url": "https://job-boards.greenhouse.io/drweng/jobs/8210375",
+    "job_id": "8210375",
+}
+
+DRW_QUOTE = "Bachelor's degree in Computer Science, Engineering, Mathematics, Statistics"
+
+DRW_JD_BODY = (
+    "Trader - DRW Singapore. As a Junior Trader, you will operate automated "
+    "latency-sensitive trading systems, research strategy performance through "
+    "back-testing and refinement, adjust dynamic parameters to market conditions "
+    "and take manual positions to reduce risk exposure across the desk.\n"
+    "You will also build automation tooling for monitoring, operational "
+    "efficiency and desk processes, and analyse system logs, executions and "
+    "market data to improve execution quality across venues and instruments.\n"
+    "Requirements: Bachelor's degree in Computer Science, Engineering, "
+    "Mathematics, Statistics, Computational Finance, or an equivalent STEM "
+    "field. Strong analytical and quantitative mindset. Proficiency in Python or "
+    "C++. Ability to reason about complex distributed trading systems.\n"
+    "Nice to have: prior trading analyst experience preferred.\n"
+    "Employment Type: Regular, Full time. Location: Singapore.\n"
+    "Apply via the company careers portal.\n"
+)
+
+
+def test_a_markets_title_with_evidence_is_admitted(run_dir):
+    """DRW *Trader*: in-scope after the vocabulary fix, admitted on evidence."""
+    artifact = write_capture(run_dir, text=DRW_JD_BODY)
+    ok, why = verdict(job=DRW_JOB, evidence=evidence_for(
+        artifact, url=DRW_JOB["url"], evidence_quote=DRW_QUOTE))
+    assert ok, why
+
+
+def test_the_trader_evidence_is_held_to_the_same_standard(run_dir):
+    """The exemption is not a bypass: a trader posting that states a years floor,
+    or is part-time, is still refused."""
+    floored = DRW_JD_BODY + "Minimum 3 years of trading experience required.\n"
+    artifact = write_capture(run_dir, text=floored)
+    ok, why = verdict(job=DRW_JOB, evidence=evidence_for(
+        artifact, url=DRW_JOB["url"], evidence_quote=DRW_QUOTE))
+    assert not ok
+    assert "years-of-experience" in why
+
+    part_time = DRW_JD_BODY + "Part-time applications considered.\n"
+    artifact = write_capture(run_dir, text=part_time)
+    ok, why = verdict(job=DRW_JOB, evidence=evidence_for(
+        artifact, url=DRW_JOB["url"], evidence_quote=DRW_QUOTE))
+    assert not ok
+    assert "non-full-time" in why
+
+
+def test_a_trader_title_without_evidence_is_refused(run_dir):
+    ok, why = verdict(job=DRW_JOB)
+    assert not ok
+    assert "graduate/entry-level title" in why

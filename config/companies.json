@@ -1,0 +1,1613 @@
+{
+ "version": 2,
+ "generated_from": "careers_registry.json",
+ "notes": "adapter/board/params are the deterministic contract. Enabled entries are scanned every run; required=false entries are reported but do not fail the run. Disabled entries stay here with a reason.",
+ "sources": [
+  {
+   "company": "bitdeer",
+   "adapter": "breezy",
+   "board": "bitdeer",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://bitdeer.breezy.hr/",
+   "params": {}
+  },
+  {
+   "company": "eureka robotics",
+   "adapter": "breezy",
+   "board": "eurekarobotics",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://eurekarobotics.breezy.hr/",
+   "params": {}
+  },
+  {
+   "company": "tiktok",
+   "adapter": "bytedance",
+   "board": "careers.tiktok.com",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://careers.tiktok.com/search?location=Singapore",
+   "params": {},
+   "tier": "hot"
+  },
+  {
+   "company": "bytedance",
+   "adapter": "bytedance",
+   "board": "jobs.bytedance.com",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://jobs.bytedance.com/en/position?keywords=graduate&location=CT_163&type=2",
+   "params": {},
+   "tier": "hot"
+  },
+  {
+   "company": "achieve group",
+   "adapter": "custom_html",
+   "board": "https://achievegroup.asia/join-us/singapore-recruitment-consultants-current-openings/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://achievegroup.asia/join-us/singapore-recruitment-consultants-current-openings/",
+   "params": {}
+  },
+  {
+   "company": "augmentus robotics",
+   "adapter": "custom_html",
+   "board": "https://augmentus.tech/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://augmentus.tech/careers",
+   "params": {}
+  },
+  {
+   "company": "aurora energy research",
+   "adapter": "custom_html",
+   "board": "https://auroraer.com/careers/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://auroraer.com/careers/",
+   "params": {}
+  },
+  {
+   "company": "bloomberg",
+   "adapter": "custom_html",
+   "board": "https://bloomberg.avature.net/careers/SearchJobs/?1845=%5B162487%5D&1845_format=3996&listFilterMode=1",
+   "enabled": false,
+   "required": false,
+   "careers_url": "https://bloomberg.avature.net/careers/SearchJobs/?1845=%5B162487%5D&1845_format=3996&listFilterMode=1",
+   "params": {},
+   "notes": "Avature adapter not implemented yet"
+  },
+  {
+   "company": "bw offshore",
+   "adapter": "custom_html",
+   "board": "https://bwoffshore.csod.com/ux/ats/careersite/1/home?c=bwoffshore",
+   "enabled": false,
+   "required": false,
+   "careers_url": "https://bwoffshore.csod.com/ux/ats/careersite/1/home?c=bwoffshore",
+   "params": {},
+   "notes": "Cornerstone adapter not implemented yet"
+  },
+  {
+   "company": "alibaba cloud",
+   "adapter": "custom_html",
+   "board": "https://careers.alibaba.com/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://careers.alibaba.com/",
+   "params": {}
+  },
+  {
+   "company": "blackrock",
+   "adapter": "custom_html",
+   "board": "https://careers.blackrock.com/students-and-graduates-apac",
+   "enabled": false,
+   "required": false,
+   "careers_url": "https://careers.blackrock.com/students-and-graduates-apac",
+   "params": {},
+   "notes": "BlackRock custom portal not implemented yet"
+  },
+  {
+   "company": "fdm group",
+   "adapter": "custom_html",
+   "board": "https://careers.fdmgroup.com/vacancies/vacancy-search-results.aspx",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://careers.fdmgroup.com/vacancies/vacancy-search-results.aspx",
+   "params": {}
+  },
+  {
+   "company": "monee",
+   "adapter": "custom_html",
+   "board": "https://careers.monee.com/jobs",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://careers.monee.com/jobs",
+   "params": {}
+  },
+  {
+   "company": "scientec consulting pte. ltd.",
+   "adapter": "custom_html",
+   "board": "https://dreamjobs.scientecconsulting.com/?unit=km&radius=100&page=1&search=1",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://dreamjobs.scientecconsulting.com/?unit=km&radius=100&page=1&search=1",
+   "params": {}
+  },
+  {
+   "company": "goldman sachs",
+   "adapter": "custom_html",
+   "board": "https://higher.gs.com/results?LOCATION=Singapore",
+   "enabled": false,
+   "required": false,
+   "careers_url": "https://higher.gs.com/results?LOCATION=Singapore",
+   "params": {},
+   "notes": "Goldman Sachs custom portal not implemented yet"
+  },
+  {
+   "company": "jda wms pte. ltd.",
+   "adapter": "custom_html",
+   "board": "https://jdawms.com/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://jdawms.com/",
+   "params": {}
+  },
+  {
+   "company": "axpo group",
+   "adapter": "custom_html",
+   "board": "https://jobs.axpo.com/",
+   "enabled": false,
+   "required": false,
+   "careers_url": "https://jobs.axpo.com/",
+   "params": {},
+   "notes": "Umantis adapter not implemented yet"
+  },
+  {
+   "company": "credit agricole cib",
+   "adapter": "custom_html",
+   "board": "https://jobs.ca-cib.com/Pages/Offre/ListeOffre.aspx?mode=list&lcid=2057&facet_Country=169&showSearchUrl=1",
+   "enabled": false,
+   "required": false,
+   "careers_url": "https://jobs.ca-cib.com/Pages/Offre/ListeOffre.aspx?mode=list&lcid=2057&facet_Country=169&showSearchUrl=1",
+   "params": {},
+   "notes": "CA-CIB custom portal not implemented yet"
+  },
+  {
+   "company": "exxonmobil",
+   "adapter": "custom_html",
+   "board": "https://jobs.exxonmobil.com/search/?q=&locationsearch=Singapore",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://jobs.exxonmobil.com/search/?q=&locationsearch=Singapore",
+   "params": {}
+  },
+  {
+   "company": "k2 strategic",
+   "adapter": "custom_html",
+   "board": "https://k2strategic.co/careers/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://k2strategic.co/careers/",
+   "params": {}
+  },
+  {
+   "company": "meinhardt",
+   "adapter": "custom_html",
+   "board": "https://mjobs.meinhardtgroup.com/jobs/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://mjobs.meinhardtgroup.com/jobs/",
+   "params": {}
+  },
+  {
+   "company": "recruit express pte ltd",
+   "adapter": "custom_html",
+   "board": "https://recruitexpress.com.sg/jobs",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://recruitexpress.com.sg/jobs",
+   "params": {}
+  },
+  {
+   "company": "macquarie group",
+   "adapter": "custom_html",
+   "board": "https://recruitment.macquarie.com/en_US/careers/SearchJobs",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://recruitment.macquarie.com/en_US/careers/SearchJobs",
+   "params": {}
+  },
+  {
+   "company": "scyclon pte. ltd.",
+   "adapter": "custom_html",
+   "board": "https://scyclon.com/talent-needed/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://scyclon.com/talent-needed/",
+   "params": {}
+  },
+  {
+   "company": "the supreme hr advisory pte. ltd.",
+   "adapter": "custom_html",
+   "board": "https://thesupremehr.com/careers/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://thesupremehr.com/careers/",
+   "params": {}
+  },
+  {
+   "company": "torchcast ai",
+   "adapter": "custom_html",
+   "board": "https://torchcast.ai/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://torchcast.ai/careers",
+   "params": {}
+  },
+  {
+   "company": "vsmc",
+   "adapter": "custom_html",
+   "board": "https://vsmc.applyourjobs.com/",
+   "enabled": false,
+   "required": false,
+   "careers_url": "https://vsmc.applyourjobs.com/",
+   "params": {},
+   "notes": "ApplyOurJobs adapter not implemented yet"
+  },
+  {
+   "company": "accela recruitment services",
+   "adapter": "custom_html",
+   "board": "https://www.accelarecruitment.asia/job-seeker/category/Singapore",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.accelarecruitment.asia/job-seeker/category/Singapore",
+   "params": {}
+  },
+  {
+   "company": "ailytics",
+   "adapter": "custom_html",
+   "board": "https://www.ailytics.ai/careers/junior-devops-engineer-deployment-networking",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.ailytics.ai/careers/junior-devops-engineer-deployment-networking",
+   "params": {}
+  },
+  {
+   "company": "aiper global",
+   "adapter": "custom_html",
+   "board": "https://www.aiper.com/pages/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.aiper.com/pages/careers",
+   "params": {}
+  },
+  {
+   "company": "alphaeus",
+   "adapter": "custom_html",
+   "board": "https://www.alphaeus.com.sg/career-with-us/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.alphaeus.com.sg/career-with-us/",
+   "params": {}
+  },
+  {
+   "company": "amphenol fci",
+   "adapter": "custom_html",
+   "board": "https://www.amphenol.com/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.amphenol.com/careers",
+   "params": {}
+  },
+  {
+   "company": "augmentus",
+   "adapter": "custom_html",
+   "board": "https://www.augmentus.tech/careers/graduate-engineer/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.augmentus.tech/careers/graduate-engineer/",
+   "params": {}
+  },
+  {
+   "company": "avetics global",
+   "adapter": "custom_html",
+   "board": "https://www.avetics.com/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.avetics.com/careers",
+   "params": {}
+  },
+  {
+   "company": "bit official",
+   "adapter": "custom_html",
+   "board": "https://www.bit.com/sg/careers-students",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.bit.com/sg/careers-students",
+   "params": {}
+  },
+  {
+   "company": "blocktech",
+   "adapter": "custom_html",
+   "board": "https://www.block-tech.io/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.block-tech.io/careers",
+   "params": {}
+  },
+  {
+   "company": "circles",
+   "adapter": "custom_html",
+   "board": "https://www.circles.life/sg/job-board/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.circles.life/sg/job-board/",
+   "params": {}
+  },
+  {
+   "company": "clps global",
+   "adapter": "custom_html",
+   "board": "https://www.clpsglobal.com/en/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.clpsglobal.com/en/",
+   "params": {}
+  },
+  {
+   "company": "espressif systems",
+   "adapter": "custom_html",
+   "board": "https://www.espressif.com/en/join-us/job-search?field_job_classification_tid%5B0%5D=2563",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.espressif.com/en/join-us/job-search?field_job_classification_tid%5B0%5D=2563",
+   "params": {}
+  },
+  {
+   "company": "exeo global",
+   "adapter": "custom_html",
+   "board": "https://www.exeo-global.com/careers/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.exeo-global.com/careers/",
+   "params": {}
+  },
+  {
+   "company": "h2 games",
+   "adapter": "custom_html",
+   "board": "https://www.h2games.com/jobs",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.h2games.com/jobs",
+   "params": {}
+  },
+  {
+   "company": "hrnet ventures pte. ltd.",
+   "adapter": "custom_html",
+   "board": "https://www.hrnetgroup.com/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.hrnetgroup.com/",
+   "params": {}
+  },
+  {
+   "company": "ibm",
+   "adapter": "custom_html",
+   "board": "https://www.ibm.com/careers/search?q=Singapore",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.ibm.com/careers/search?q=Singapore",
+   "params": {}
+  },
+  {
+   "company": "tiger brokers singapore",
+   "adapter": "custom_html",
+   "board": "https://www.itiger.com/sg/marketing/take-the-leap",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.itiger.com/sg/marketing/take-the-leap",
+   "params": {}
+  },
+  {
+   "company": "meinhardt infrastructure",
+   "adapter": "custom_html",
+   "board": "https://www.meinhardtgroup.com/careers/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.meinhardtgroup.com/careers/",
+   "params": {}
+  },
+  {
+   "company": "xiaomi",
+   "adapter": "custom_html",
+   "board": "https://www.mi.com/global/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.mi.com/global/careers",
+   "params": {}
+  },
+  {
+   "company": "nayt technologies",
+   "adapter": "custom_html",
+   "board": "https://www.nayt.io/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.nayt.io/careers",
+   "params": {}
+  },
+  {
+   "company": "newtone consulting pte. ltd.",
+   "adapter": "custom_html",
+   "board": "https://www.newtone-consulting.com/openings",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.newtone-consulting.com/openings",
+   "params": {}
+  },
+  {
+   "company": "ramboll",
+   "adapter": "custom_html",
+   "board": "https://www.ramboll.com/careers/open-positions",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.ramboll.com/careers/open-positions",
+   "params": {}
+  },
+  {
+   "company": "search personnel private limited",
+   "adapter": "custom_html",
+   "board": "https://www.searchpersonnel.com.sg/job-seekers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.searchpersonnel.com.sg/job-seekers",
+   "params": {}
+  },
+  {
+   "company": "silicon box",
+   "adapter": "custom_html",
+   "board": "https://www.silicon-box.com/careers",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.silicon-box.com/careers",
+   "params": {}
+  },
+  {
+   "company": "talentsis",
+   "adapter": "custom_html",
+   "board": "https://www.talentsis.com/",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://www.talentsis.com/",
+   "params": {}
+  },
+  {
+   "company": "xiaomi technology",
+   "adapter": "custom_html",
+   "board": "https://xiaomi.jobs.f.mioffice.cn/campus/position/7670935462492358939/detail",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://xiaomi.jobs.f.mioffice.cn/campus/position/7670935462492358939/detail",
+   "params": {}
+  },
+  {
+   "company": "applied materials",
+   "adapter": "eightfold",
+   "board": "careers.appliedmaterials.com/appliedmaterials.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.appliedmaterials.com/careers",
+   "params": {
+    "host": "careers.appliedmaterials.com",
+    "domain": "appliedmaterials.com"
+   },
+   "notes": "alias: applied materials south east asia; alias: appliedmaterials",
+   "tier": "hot"
+  },
+  {
+   "company": "globalfoundries",
+   "adapter": "eightfold",
+   "board": "careers.gf.com/globalfoundries.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.gf.com/careers?location=Singapore",
+   "params": {
+    "host": "careers.gf.com",
+    "domain": "globalfoundries.com"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "infineon",
+   "adapter": "eightfold",
+   "board": "jobs.infineon.com/infineon.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jobs.infineon.com/careers",
+   "params": {
+    "host": "jobs.infineon.com",
+    "domain": "infineon.com"
+   },
+   "notes": "alias: infineon technologies",
+   "tier": "hot"
+  },
+  {
+   "company": "morgan stanley",
+   "adapter": "eightfold",
+   "board": "morganstanley.eightfold.ai/morganstanley.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://morganstanley.eightfold.ai/careers",
+   "params": {
+    "host": "morganstanley.eightfold.ai",
+    "domain": "morganstanley.com"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "abnormal security",
+   "adapter": "greenhouse",
+   "board": "abnormalsecurity",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.abnormal.ai/careers",
+   "params": {}
+  },
+  {
+   "company": "Adyen",
+   "adapter": "greenhouse",
+   "board": "adyen",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://job-boards.greenhouse.io/adyen/jobs/8069237",
+   "params": {},
+   "notes": "discovered by site:job-boards.greenhouse.io \"software engineer\" \"Singapore\""
+  },
+  {
+   "company": "akuna capital",
+   "adapter": "greenhouse",
+   "board": "akunacapital",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://akunacapital.com/careers",
+   "params": {}
+  },
+  {
+   "company": "avepoint",
+   "adapter": "greenhouse",
+   "board": "avepoint",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.avepoint.com/careers/job-detail?gh_jid=7811099",
+   "params": {},
+   "tier": "hot"
+  },
+  {
+   "company": "coinbase",
+   "adapter": "greenhouse",
+   "board": "coinbase",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.coinbase.com/careers",
+   "params": {}
+  },
+  {
+   "company": "drw",
+   "adapter": "greenhouse",
+   "board": "drweng",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.drw.com/work-at-drw/listings/junior-fpga-engineer-3565548",
+   "params": {}
+  },
+  {
+   "company": "dv trading",
+   "adapter": "greenhouse",
+   "board": "dvtrading",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://job-boards.greenhouse.io/dvtrading",
+   "params": {}
+  },
+  {
+   "company": "exoduspoint",
+   "adapter": "greenhouse",
+   "board": "exoduspoint",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.exoduspoint.com/careers/",
+   "params": {}
+  },
+  {
+   "company": "flowdesk",
+   "adapter": "greenhouse",
+   "board": "flowdesk",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://job-boards.eu.greenhouse.io/flowdesk",
+   "params": {}
+  },
+  {
+   "company": "flow traders",
+   "adapter": "greenhouse",
+   "board": "flowtraders",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.flowtraders.com/careers",
+   "params": {}
+  },
+  {
+   "company": "govtech",
+   "adapter": "greenhouse",
+   "board": "govtech",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jobs.careers.gov.sg/jobs/greenhouse/4005356201?gh_jid=4005356201",
+   "params": {},
+   "tier": "hot"
+  },
+  {
+   "company": "Grafanalabs",
+   "adapter": "greenhouse",
+   "board": "grafanalabs",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://job-boards.greenhouse.io/grafanalabs/jobs/6206162004",
+   "params": {},
+   "notes": "discovered by site:job-boards.greenhouse.io \"software engineer\" \"Singapore\""
+  },
+  {
+   "company": "Grasshopperasia",
+   "adapter": "greenhouse",
+   "board": "grasshopperasia",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://job-boards.greenhouse.io/grasshopperasia",
+   "params": {},
+   "notes": "discovered by site:job-boards.greenhouse.io \"software engineer\" \"Singapore\""
+  },
+  {
+   "company": "Guardsquare",
+   "adapter": "greenhouse",
+   "board": "guardsquare",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://job-boards.greenhouse.io/guardsquare/jobs/8078846",
+   "params": {},
+   "notes": "discovered by site:job-boards.greenhouse.io \"software engineer\" \"Singapore\""
+  },
+  {
+   "company": "jump trading",
+   "adapter": "greenhouse",
+   "board": "jumptrading",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.jumptrading.com/careers/",
+   "params": {},
+   "notes": "alias: jumptrading"
+  },
+  {
+   "company": "maybell quantum",
+   "adapter": "greenhouse",
+   "board": "maybellquantum",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://job-boards.greenhouse.io/maybellquantum/jobs/5433462008",
+   "params": {}
+  },
+  {
+   "company": "marshall wace",
+   "adapter": "greenhouse",
+   "board": "mw-tech-grad",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://job-boards.greenhouse.io/mw-tech-grad",
+   "params": {}
+  },
+  {
+   "company": "optiver",
+   "adapter": "greenhouse",
+   "board": "optiver",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.optiver.com/apac/job-opportunities/",
+   "params": {}
+  },
+  {
+   "company": "point72",
+   "adapter": "greenhouse",
+   "board": "point72",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.point72.com/careers/",
+   "params": {}
+  },
+  {
+   "company": "schonfeld",
+   "adapter": "greenhouse",
+   "board": "schonfeld",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.schonfeld.com/careers",
+   "params": {}
+  },
+  {
+   "company": "shein",
+   "adapter": "greenhouse",
+   "board": "shein",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://sheincorp.cn/careers/",
+   "params": {}
+  },
+  {
+   "company": "stripe",
+   "adapter": "greenhouse",
+   "board": "stripe",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://stripe.com/jobs/search",
+   "params": {}
+  },
+  {
+   "company": "thoughtworks",
+   "adapter": "greenhouse",
+   "board": "thoughtworks",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.thoughtworks.com/careers",
+   "params": {},
+   "tier": "hot"
+  },
+  {
+   "company": "tower research capital",
+   "adapter": "greenhouse",
+   "board": "towerresearchcapital",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.tower-research.com/open-positions/",
+   "params": {}
+  },
+  {
+   "company": "hudson river trading",
+   "adapter": "greenhouse",
+   "board": "wehrtyou",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.hudsonrivertrading.com/careers/",
+   "params": {}
+  },
+  {
+   "company": "winton group",
+   "adapter": "greenhouse",
+   "board": "winton",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.winton.com/careers",
+   "params": {}
+  },
+  {
+   "company": "worldquant",
+   "adapter": "greenhouse",
+   "board": "worldquant",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://job-boards.greenhouse.io/worldquant",
+   "params": {}
+  },
+  {
+   "company": "amd",
+   "adapter": "icims",
+   "board": "careers.amd.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.amd.com/careers-home/jobs",
+   "params": {},
+   "tier": "hot"
+  },
+  {
+   "company": "element materials technology",
+   "adapter": "icims",
+   "board": "element-ext-hub.icims.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.element.com/careers",
+   "params": {}
+  },
+  {
+   "company": "abeam",
+   "adapter": "jazzhr",
+   "board": "abeamconsultingsingapore",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://abeamconsultingsingapore.applytojob.com/apply/",
+   "params": {
+    "default_location": "Singapore"
+   }
+  },
+  {
+   "company": "binance",
+   "adapter": "lever",
+   "board": "binance",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jobs.lever.co/binance",
+   "params": {}
+  },
+  {
+   "company": "ninja van",
+   "adapter": "lever",
+   "board": "ninjavan",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.ninjavan.co/en",
+   "params": {}
+  },
+  {
+   "company": "wintermute",
+   "adapter": "lever",
+   "board": "wintermute-trading",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.wintermute.com/company/opportunities/ab93223c-daee-4b0c-8797-cb9a77f32391",
+   "params": {}
+  },
+  {
+   "company": "jpmorgan chase",
+   "adapter": "oracle",
+   "board": "jpmc.fa.oraclecloud.com/CX_1001",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions",
+   "params": {
+    "host": "jpmc.fa.oraclecloud.com",
+    "site": "CX_1001",
+    "close_after": 5
+   },
+   "notes": "alias: jpmorganchase",
+   "tier": "hot"
+  },
+  {
+   "company": "cisco",
+   "adapter": "phenom",
+   "board": "careers.cisco.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.cisco.com/global/en/search-results?keywords=Associate%20Solutions%20Engineer",
+   "params": {
+    "lang": "en_us",
+    "site_country": "us",
+    "locale": "global/en"
+   }
+  },
+  {
+   "company": "exyte",
+   "adapter": "phenom",
+   "board": "careers.exyte.net",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.exyte.net/global/en/search-results?locationsearch=Singapore",
+   "params": {}
+  },
+  {
+   "company": "franklin templeton",
+   "adapter": "phenom",
+   "board": "careers.franklintempleton.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.franklintempleton.com/us/en/search-results?keywords=Singapore",
+   "params": {
+    "lang": "en_us",
+    "site_country": "us",
+    "locale": "us/en"
+   }
+  },
+  {
+   "company": "merck group",
+   "adapter": "phenom",
+   "board": "careers.merckgroup.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.merckgroup.com/en/search?q=graduate&location=Singapore",
+   "params": {
+    "lang": "en_global",
+    "site_country": "global",
+    "locale": "global/en"
+   }
+  },
+  {
+   "company": "roche",
+   "adapter": "phenom",
+   "board": "careers.roche.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.roche.com/global/en/search-results?keywords=Singapore",
+   "params": {}
+  },
+  {
+   "company": "pratt & whitney",
+   "adapter": "phenom",
+   "board": "careers.rtx.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.rtx.com/global/en/search-results",
+   "params": {
+    "lang": "en_global",
+    "site_country": "global",
+    "locale": "global/en"
+   }
+  },
+  {
+   "company": "thales",
+   "adapter": "phenom",
+   "board": "careers.thalesgroup.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.thalesgroup.com/global/en/job/R0346374/Junior-Software-Engineer-AIR-Lab",
+   "params": {
+    "lang": "en_global",
+    "site_country": "global",
+    "locale": "global/en"
+   }
+  },
+  {
+   "company": "ncs",
+   "adapter": "smartrecruiters",
+   "board": "NCS3",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.ncs.co/careers/",
+   "params": {},
+   "notes": "alias: ncs group",
+   "tier": "hot"
+  },
+  {
+   "company": "abbvie",
+   "adapter": "smartrecruiters",
+   "board": "abbvie",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.abbvie.com/en/job/maintenance-engineer-trainee-attach-and-train-program-in-singapore-sg-jid-32373",
+   "params": {}
+  },
+  {
+   "company": "synapxe",
+   "adapter": "successfactors",
+   "board": "careers-public-healthtech-jobs.synapxe.sg",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers-public-healthtech-jobs.synapxe.sg/go/healthtech-associate-programme/673144/",
+   "params": {
+    "default_location": "Singapore"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "a*star",
+   "adapter": "successfactors",
+   "board": "careers.a-star.edu.sg",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.a-star.edu.sg/",
+   "params": {
+    "default_location": "Singapore",
+    "sitemap_is_sg": true
+   }
+  },
+  {
+   "company": "capgemini",
+   "adapter": "successfactors",
+   "board": "careers.capgemini.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.capgemini.com/search/?locationsearch=Singapore",
+   "params": {
+    "default_location": "Singapore"
+   }
+  },
+  {
+   "company": "chevron",
+   "adapter": "successfactors",
+   "board": "careers.chevron.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.chevron.com/search/?q=&locationsearch=Singapore",
+   "params": {}
+  },
+  {
+   "company": "ey",
+   "adapter": "successfactors",
+   "board": "careers.ey.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.ey.com/search/?q=&locationsearch=Singapore",
+   "params": {
+    "default_location": "Singapore"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "gic",
+   "adapter": "successfactors",
+   "board": "careers.gic.com.sg",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.gic.com.sg/",
+   "params": {
+    "default_location": "Singapore"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "hcltech",
+   "adapter": "successfactors",
+   "board": "careers.hcltech.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.hcltech.com/search/?q=&locationsearch=&searchResultView=LIST&facetFilters=%7B%22custCountryRegion%22%3A%5B%22Singapore%22%5D%7D",
+   "params": {}
+  },
+  {
+   "company": "kpmg",
+   "adapter": "successfactors",
+   "board": "careers.kpmg.com.sg",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.kpmg.com.sg/",
+   "params": {
+    "default_location": "Singapore"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "nomura",
+   "adapter": "successfactors",
+   "board": "careers.nomura.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.nomura.com/",
+   "params": {
+    "default_location": "Singapore"
+   }
+  },
+  {
+   "company": "sap",
+   "adapter": "successfactors",
+   "board": "careers.sap.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.sap.com/go/Singapore/8807301/",
+   "params": {
+    "default_location": "Singapore"
+   }
+  },
+  {
+   "company": "societe generale",
+   "adapter": "successfactors",
+   "board": "careers.societegenerale.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.societegenerale.com/rechercher",
+   "params": {}
+  },
+  {
+   "company": "ssmc",
+   "adapter": "successfactors",
+   "board": "careers.ssmc.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.ssmc.com/search/?createNewAlert=false&q=&optionsFacetsDD_title=&optionsFacetsDD_dept=",
+   "params": {
+    "default_location": "Singapore"
+   }
+  },
+  {
+   "company": "st engineering",
+   "adapter": "successfactors",
+   "board": "careers.stengg.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.stengg.com/search/?q=&locationsearch=Singapore",
+   "params": {},
+   "tier": "hot"
+  },
+  {
+   "company": "singtel",
+   "adapter": "successfactors",
+   "board": "groupcareers.singtel.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://groupcareers.singtel.com/search/?q=Associate%20Engineer&location=Singapore",
+   "params": {
+    "default_location": "Singapore"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "arup",
+   "adapter": "successfactors",
+   "board": "jobs.arup.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jobs.arup.com/search/?q=&locationsearch=Singapore",
+   "params": {}
+  },
+  {
+   "company": "halliburton",
+   "adapter": "successfactors",
+   "board": "jobs.halliburton.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jobs.halliburton.com/search/?q=&locationsearch=Singapore",
+   "params": {}
+  },
+  {
+   "company": "deloitte",
+   "adapter": "successfactors",
+   "board": "jobs.sea.deloitte.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jobs.sea.deloitte.com/go/Students/4636010/",
+   "params": {
+    "default_location": "Singapore"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "tuv sud",
+   "adapter": "successfactors",
+   "board": "jobs.tuvsud.com",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jobs.tuvsud.com/search/?q=&locationsearch=Singapore",
+   "params": {},
+   "notes": "alias: tüv süd"
+  },
+  {
+   "company": "qcp group",
+   "adapter": "workable",
+   "board": "qcp-group",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://qcp-group.com/careers/",
+   "params": {}
+  },
+  {
+   "company": "shopee",
+   "adapter": "workatsea",
+   "board": "careers.shopee.sg",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.shopee.sg/search?keywords=graduate",
+   "params": {},
+   "tier": "hot"
+  },
+  {
+   "company": "accenture",
+   "adapter": "workday",
+   "board": "accenture.wd103.myworkdayjobs.com/AccentureCareers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://accenture.wd103.myworkdayjobs.com/en-US/AccentureCareers",
+   "params": {
+    "host": "accenture.wd103.myworkdayjobs.com",
+    "site": "AccentureCareers",
+    "default_location": "Singapore"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "aia singapore",
+   "adapter": "workday",
+   "board": "aia.wd3.myworkdayjobs.com/External",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://aia.wd3.myworkdayjobs.com/en-US/External",
+   "params": {
+    "host": "aia.wd3.myworkdayjobs.com",
+    "site": "External"
+   }
+  },
+  {
+   "company": "alcon",
+   "adapter": "workday",
+   "board": "alcon.wd5.myworkdayjobs.com/careers_alcon",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.alcon.com/careers/",
+   "params": {
+    "host": "alcon.wd5.myworkdayjobs.com",
+    "site": "careers_alcon"
+   }
+  },
+  {
+   "company": "asml",
+   "adapter": "workday",
+   "board": "asml.wd3.myworkdayjobs.com/ASML",
+   "enabled": false,
+   "required": true,
+   "careers_url": "https://www.asml.com/en/careers/find-your-job",
+   "params": {
+    "host": "asml.wd3.myworkdayjobs.com",
+    "site": "ASML"
+   },
+   "notes": "Workday site ASML returns HTTP 404; ASML renamed/moved its career site"
+  },
+  {
+   "company": "citi",
+   "adapter": "workday",
+   "board": "citi.wd5.myworkdayjobs.com/2",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://citi.wd5.myworkdayjobs.com/en-US/2",
+   "params": {
+    "host": "citi.wd5.myworkdayjobs.com",
+    "site": "2"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "clsa",
+   "adapter": "workday",
+   "board": "citicclsa.wd3.myworkdayjobs.com/External",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://citicclsa.wd3.myworkdayjobs.com/External",
+   "params": {
+    "host": "citicclsa.wd3.myworkdayjobs.com",
+    "site": "External"
+   }
+  },
+  {
+   "company": "sciex",
+   "adapter": "workday",
+   "board": "danaher.wd1.myworkdayjobs.com/DanaherJobs",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://danaher.wd1.myworkdayjobs.com/en-US/DanaherJobs",
+   "params": {
+    "host": "danaher.wd1.myworkdayjobs.com",
+    "site": "DanaherJobs"
+   }
+  },
+  {
+   "company": "deutsche bank",
+   "adapter": "workday",
+   "board": "db.wd3.myworkdayjobs.com/DBWebsite",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://db.wd3.myworkdayjobs.com/DBWebsite",
+   "params": {
+    "host": "db.wd3.myworkdayjobs.com",
+    "site": "DBWebsite"
+   }
+  },
+  {
+   "company": "dbs",
+   "adapter": "workday",
+   "board": "dbs.wd3.myworkdayjobs.com/DBS_Careers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://dbs.wd3.myworkdayjobs.com/DBS_Careers",
+   "params": {
+    "host": "dbs.wd3.myworkdayjobs.com",
+    "site": "DBS_Careers"
+   },
+   "notes": "alias: dbs bank",
+   "tier": "hot"
+  },
+  {
+   "company": "dxc technology",
+   "adapter": "workday",
+   "board": "dxctechnology.wd1.myworkdayjobs.com/DXCJobs",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.dxc.com/job-search-results/",
+   "params": {
+    "host": "dxctechnology.wd1.myworkdayjobs.com",
+    "site": "DXCJobs"
+   }
+  },
+  {
+   "company": "equinix",
+   "adapter": "workday",
+   "board": "equinix.wd1.myworkdayjobs.com/External",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://equinix.wd1.myworkdayjobs.com/External",
+   "params": {
+    "host": "equinix.wd1.myworkdayjobs.com",
+    "site": "External"
+   }
+  },
+  {
+   "company": "flex",
+   "adapter": "workday",
+   "board": "flextronics.wd1.myworkdayjobs.com/Careers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://flextronics.wd1.myworkdayjobs.com/Careers",
+   "params": {
+    "host": "flextronics.wd1.myworkdayjobs.com",
+    "site": "Careers"
+   },
+   "notes": "alias: flextronics"
+  },
+  {
+   "company": "bank of america",
+   "adapter": "workday",
+   "board": "ghr.wd1.myworkdayjobs.com/lateral-apac",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://careers.bankofamerica.com/en-us/job-search",
+   "params": {
+    "host": "ghr.wd1.myworkdayjobs.com",
+    "site": "lateral-apac"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "collins aerospace",
+   "adapter": "workday",
+   "board": "globalhr.wd5.myworkdayjobs.com/REC_RTX_Ext_Gateway",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://globalhr.wd5.myworkdayjobs.com/REC_RTX_Ext_Gateway/job/SG-01-SINGAPORE-011--11-Changi-N-Rise--11-CHANGI-N-RISE/Operations-Engineering-Associate_01883082",
+   "params": {
+    "host": "globalhr.wd5.myworkdayjobs.com",
+    "site": "REC_RTX_Ext_Gateway"
+   }
+  },
+  {
+   "company": "gsk",
+   "adapter": "workday",
+   "board": "gsk.wd5.myworkdayjobs.com/GSKCareers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://gsk.wd5.myworkdayjobs.com/GSKCareers",
+   "params": {
+    "host": "gsk.wd5.myworkdayjobs.com",
+    "site": "GSKCareers"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "gunvor",
+   "adapter": "workday",
+   "board": "gunvor.wd3.myworkdayjobs.com/Gunvor_Careers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://gunvor.wd3.myworkdayjobs.com/en-US/Gunvor_Careers",
+   "params": {
+    "host": "gunvor.wd3.myworkdayjobs.com",
+    "site": "Gunvor_Careers"
+   }
+  },
+  {
+   "company": "harbourvest partners",
+   "adapter": "workday",
+   "board": "harbourvest.wd5.myworkdayjobs.com/HVP",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://harbourvest.wd5.myworkdayjobs.com/en-US/HVP",
+   "params": {
+    "host": "harbourvest.wd5.myworkdayjobs.com",
+    "site": "HVP"
+   }
+  },
+  {
+   "company": "ig group",
+   "adapter": "workday",
+   "board": "ig.wd103.myworkdayjobs.com/EXT_IG",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://ig.wd103.myworkdayjobs.com/EXT_IG",
+   "params": {
+    "host": "ig.wd103.myworkdayjobs.com",
+    "site": "EXT_IG"
+   }
+  },
+  {
+   "company": "johnson controls",
+   "adapter": "workday",
+   "board": "jci.wd5.myworkdayjobs.com/JCI",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://jci.wd5.myworkdayjobs.com/en-US/JCI",
+   "params": {
+    "host": "jci.wd5.myworkdayjobs.com",
+    "site": "JCI"
+   }
+  },
+  {
+   "company": "keppel",
+   "adapter": "workday",
+   "board": "keppel.wd3.myworkdayjobs.com/KeppelCareers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://keppel.wd3.myworkdayjobs.com/en-US/KeppelCareers",
+   "params": {
+    "host": "keppel.wd3.myworkdayjobs.com",
+    "site": "KeppelCareers"
+   }
+  },
+  {
+   "company": "kla",
+   "adapter": "workday",
+   "board": "kla.wd1.myworkdayjobs.com/Search",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://www.kla.com/careers",
+   "params": {
+    "host": "kla.wd1.myworkdayjobs.com",
+    "site": "Search"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "lonza",
+   "adapter": "workday",
+   "board": "lonza.wd3.myworkdayjobs.com/Lonza_Careers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://lonza.wd3.myworkdayjobs.com/Lonza_Careers",
+   "params": {
+    "host": "lonza.wd3.myworkdayjobs.com",
+    "site": "Lonza_Careers"
+   }
+  },
+  {
+   "company": "marina bay sands",
+   "adapter": "workday",
+   "board": "marinabaysands.wd102.myworkdayjobs.com/External",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://marinabaysands.wd102.myworkdayjobs.com/External",
+   "params": {
+    "host": "marinabaysands.wd102.myworkdayjobs.com",
+    "site": "External"
+   }
+  },
+  {
+   "company": "Mastercard",
+   "adapter": "workday",
+   "board": "mastercard.wd1.myworkdayjobs.com/Campus",
+   "enabled": true,
+   "required": false,
+   "careers_url": "https://mastercard.wd1.myworkdayjobs.com/en-US/Campus/job/Software-Engineer--Launch-Program-2027---Singapore_R-287565",
+   "params": {
+    "host": "mastercard.wd1.myworkdayjobs.com",
+    "site": "Campus"
+   },
+   "notes": "discovered by site:*.myworkdayjobs.com \"Software Engineer\" \"Singapore\"",
+   "tier": "hot"
+  },
+  {
+   "company": "nanyang technological university",
+   "adapter": "workday",
+   "board": "ntu.wd3.myworkdayjobs.com/Careers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://ntu.wd3.myworkdayjobs.com/en-US/Careers",
+   "params": {
+    "host": "ntu.wd3.myworkdayjobs.com",
+    "site": "Careers"
+   },
+   "notes": "alias: ntu",
+   "tier": "hot"
+  },
+  {
+   "company": "ocbc",
+   "adapter": "workday",
+   "board": "ocbc.wd102.myworkdayjobs.com/External",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://ocbc.wd102.myworkdayjobs.com/External",
+   "params": {
+    "host": "ocbc.wd102.myworkdayjobs.com",
+    "site": "External"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "paypal",
+   "adapter": "workday",
+   "board": "paypal.wd1.myworkdayjobs.com/jobs",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://paypal.wd1.myworkdayjobs.com/jobs",
+   "params": {
+    "host": "paypal.wd1.myworkdayjobs.com",
+    "site": "jobs"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "proofpoint",
+   "adapter": "workday",
+   "board": "proofpoint.wd5.myworkdayjobs.com/proofpointcareers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://proofpoint.wd5.myworkdayjobs.com/proofpointcareers",
+   "params": {
+    "host": "proofpoint.wd5.myworkdayjobs.com",
+    "site": "proofpointcareers"
+   }
+  },
+  {
+   "company": "pwc",
+   "adapter": "workday",
+   "board": "pwc.wd3.myworkdayjobs.com/Global_Campus_Careers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://pwc.wd3.myworkdayjobs.com/en-US/Global_Campus_Careers",
+   "params": {
+    "host": "pwc.wd3.myworkdayjobs.com",
+    "site": "Global_Campus_Careers"
+   },
+   "notes": "alias: pwc singapore",
+   "tier": "hot"
+  },
+  {
+   "company": "rakuten viki",
+   "adapter": "workday",
+   "board": "rakuten.wd1.myworkdayjobs.com/RakutenVikiSingapore",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://rakuten.wd1.myworkdayjobs.com/RakutenVikiSingapore",
+   "params": {
+    "host": "rakuten.wd1.myworkdayjobs.com",
+    "site": "RakutenVikiSingapore"
+   }
+  },
+  {
+   "company": "resmed",
+   "adapter": "workday",
+   "board": "resmed.wd3.myworkdayjobs.com/ResMed_External_Careers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://resmed.wd3.myworkdayjobs.com/ResMed_External_Careers",
+   "params": {
+    "host": "resmed.wd3.myworkdayjobs.com",
+    "site": "ResMed_External_Careers"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "rockwell automation",
+   "adapter": "workday",
+   "board": "rockwellautomation.wd1.myworkdayjobs.com/External_Rockwell_Automation",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://rockwellautomation.wd1.myworkdayjobs.com/en-US/External_Rockwell_Automation",
+   "params": {
+    "host": "rockwellautomation.wd1.myworkdayjobs.com",
+    "site": "External_Rockwell_Automation"
+   }
+  },
+  {
+   "company": "seatrium",
+   "adapter": "workday",
+   "board": "seatrium.wd3.myworkdayjobs.com/SeatriumCareers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://seatrium.wd3.myworkdayjobs.com/SeatriumCareers",
+   "params": {
+    "host": "seatrium.wd3.myworkdayjobs.com",
+    "site": "SeatriumCareers"
+   },
+   "tier": "hot"
+  },
+  {
+   "company": "synechron",
+   "adapter": "workday",
+   "board": "synechron.wd1.myworkdayjobs.com/SynechronCareers",
+   "enabled": true,
+   "required": true,
+   "careers_url": "https://synechron.wd1.myworkdayjobs.com/en-US/SynechronCareers",
+   "params": {
+    "host": "synechron.wd1.myworkdayjobs.com",
+    "site": "SynechronCareers"
+   }
+  }
+ ]
+}

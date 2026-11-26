@@ -1,6 +1,6 @@
 from pathlib import Path
 
-ENGINE_DIR = Path("/home/kavin/.hermes/skills/productivity/job-application-autofill/scripts")
+ENGINE_DIR = Path(__file__).resolve().parents[1] / "jobscan" / "apply" / "engine"
 
 
 def test_engines_use_sandboxed_firefox_and_do_not_auto_click_apply():

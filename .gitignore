@@ -1,14 +1,25 @@
 # --- Python / runtime ---
 __pycache__/
 *.pyc
+.venv/
 node_modules/
 *.log
 *.lock
 *.sqlite3
 *.sqlite3-shm
 *.sqlite3-wal
+.pytest_cache/
+.ruff_cache/
 
-# --- Scratch data dumps (report/print artifacts, not source) ---
+# --- Generated/local state ---
+data/
+reports/
+attic/
+*/output/
+/tmp/
+run.log
+
+# --- Legacy scratch data dumps (not source) ---
 *.html
 *.json
 *.txt
@@ -17,10 +28,19 @@ seen_ids.json
 tracked_ids*.txt
 candidates.json
 careers_registry.json
-*/output/
+
+# Keep the new typed configuration and test fixtures.
+!config/*.json
+!opencode.json
+!tests/fixtures/**/*.json
+!pyproject.toml
+# Node package manifests for the apply engine and the durable runner (otherwise
+# swallowed by the blanket *.json ignore above).
+!jobscan/apply/engine/package.json
+!jobscan/apply/engine/package-lock.json
+!jobscan/agent/durable/package.json
+!jobscan/agent/durable/package-lock.json
+
+# --- Legacy one-off artifacts ---
 *.svg
 *.png
-
-# --- Scratch / wrappers that were one-off probes ---
-scratch/
-/tmp/

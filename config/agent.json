@@ -1,0 +1,57 @@
+{
+  "enabled": true,
+  "db_path": "data/agent.sqlite3",
+  "scan_db": "data/jobscan.sqlite3",
+  "apply_db": "data/applications.sqlite3",
+  "companies": "config/companies.json",
+  "reports_dir": "reports",
+  "apply_config": "config/apply.json",
+  "profile": "application_config.json",
+  "policy": "application_policy.json",
+  "opencode": {
+    "bin": "opencode",
+    "model": "",
+    "search_agent": "jobscan-search",
+    "apply_agent": "jobscan-apply",
+    "timeout_seconds": 900,
+    "standalone": false,
+    "dry_run": false,
+    "extra_args": [],
+    "max_prompt_chars": 60000
+  },
+  "budgets": {
+    "max_concurrent": 2,
+    "max_tasks_per_tick": 2,
+    "max_attempts": 3,
+    "lease_seconds": 1200,
+    "heartbeat_seconds": 30,
+    "daily_task_limit": 24,
+    "daily_cost_limit": 5.0,
+    "retry_backoff_seconds": 120
+  },
+  "search": {
+    "enabled": true,
+    "titles": [
+      "software engineer",
+      "machine learning engineer",
+      "data engineer",
+      "data scientist",
+      "embedded engineer",
+      "graduate engineer"
+    ],
+    "channels": ["ddgs"],
+    "query": "",
+    "max_leads": 12,
+    "max_proposals": 6,
+    "max_searches": 6,
+    "max_age_days": 14
+  },
+  "apply": {
+    "enabled": true,
+    "mode": "review",
+    "submit": false,
+    "max_per_day": 3,
+    "require_receipt": true,
+    "predump": true
+  }
+}

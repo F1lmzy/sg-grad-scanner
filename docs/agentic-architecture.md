@@ -1,0 +1,393 @@
+# From a cron script to a durable agentic system
+
+This document describes the agent layer added around the existing jobscan
+scanner and auto-apply queue, and the reasoning behind its boundaries. The
+short version: **keep the deterministic kernel, add a durable control plane,
+and let models do bounded perception and research rather than state changes.**
+
+## 1. Why not one long-running agent
+
+A single `opencode` session that runs for hours and owns the database is
+tempting but fails in predictable ways:
+
+- a cron timeout or OOM kills the process mid-application;
+- the model's context grows until it forgets the plan or repeats a step;
+- a retry after a crash can submit the same application twice;
+- a prompt-injected job description can talk the agent into an unrelated action;
+- there is no audit trail of what was observed, decided, and committed.
+
+The design below makes every long action a **bounded task** with a row in
+SQLite, a lease, an attempt counter, an event log, and an artifact directory.
+The model can be swapped, restarted, or run on another provider without losing
+state.
+
+## 2. What stays deterministic
+
+The scanner remains the source of truth for postings:
+
+- adapters enumerate employer boards; `exhausted=true` is still required;
+- eligibility stays title-first plus JD evidence;
+- closure after two misses, baselines, dedupe, and coverage are unchanged;
+- the application queue still owns claim tokens, attempt caps, the submission
+  authorization file, and confirmation evidence.
+
+The agent layer only adds:
+
+- **recall** (find boards/leads the deterministic channels miss);
+- **perception** (read JavaScript-heavy career pages and unfamiliar forms);
+- **planning** (propose a form plan);
+- **review notes** (explain what it could not resolve).
+
+It does not get direct write access to `postings`, `applications`, or the
+submission path. Tools re-validate before writing, and the existing queue state
+machine performs the irreversible step.
+
+## 3. Topology
+
+```
+ cron / systemd timer
+        │
+        ▼
+ jobscan.agent.supervisor tick          deterministic, seconds
+        │  lock, recover leases, budget, claim
+        ├──────────────► detached worker (search)   opencode + browse
+        └──────────────► detached worker (apply)    opencode + browse
+                               │
+                     MCP tool server (jobscan)  ── deterministic reads/validation
+                               │
+                     MCP tool server (browse)   ── the user's real browser
+                               │
+                     SQLite ledger + artifacts + event log
+```
+
+The supervisor is intentionally boring. It is the only thing cron calls, and
+it never waits for a model. A worker is a separate process in a new session, so
+a 15-minute application survives a 1-minute cron interval.
+
+## 4. Durable task ledger
+
+`jobscan/agent/ledger.py` owns `data/agent.sqlite3` (WAL mode, separate from
+the scan and apply databases).
+
+Tables:
+
+| Table | Purpose |
+|---|---|
+| `tasks` | one row per unit of work, with `kind`, `dedupe_key`, state, payload, attempts, lease and result |
+| `runs` | one row per attempt: PID, opencode session, cost, tokens, transcript path |
+| `events` | append-only audit log: prepare, tool call summary, errors, commits |
+| `artifacts` | plan, dump, confirmation and transcript files with SHA-256 |
+
+States:
+
+```
+queued ──claim──► leased ──start──► running ──► succeeded
+   ▲                  │                 │
+   └──── retry ───────┘                 ├──► blocked   (human decision)
+                                        └──► failed    (attempts exhausted)
+```
+
+Key properties:
+
+- `UNIQUE(kind, dedupe_key)` makes enqueue idempotent. A second cron tick with
+  the same lead set or the same application does not create a second task.
+- A claim increments `attempts` and writes a random lease token. Every later
+  update is fenced by that token.
+- `recover_expired` requeues a lost search/apply-preparation task. A task whose
+  payload says `irreversible` (or whose kind ends in `submit`) is **blocked**,
+  never retried: the safe answer to "did the click land?" is human review.
+- `daily_task_limit` and `daily_cost_limit` are enforced before any spawn.
+- The event log never stores raw lease tokens or profile values.
+
+## 5. opencode and browse integration
+
+`opencode` is the worker runtime. Set `opencode.model` in `config/agent.json`
+(empty uses opencode's default). The adapter (`jobscan/agent/opencode.py`) runs:
+
+```bash
+opencode run --format json --auto --agent jobscan-search \
+  [--model ...] [--session ses_...] "<prompt>"
+```
+
+It captures the JSONL event stream, extracts the final text, session id, cost
+and token counts, and writes `prompt.txt`, `stdout.jsonl`, `transcript.jsonl`
+and `stderr.txt` into the task's run directory. A timeout kills the whole
+process group.
+
+`opencode.json` (generated by `python3 -m jobscan.agent install-opencode`)
+registers two local MCP servers:
+
+- `jobscan` — the typed tools in section 6;
+- `browse` — the user's real browser through the browse extension.
+
+The custom agents have `shell`, `edit`, `write`, and `read` denied. They can
+use MCP tools, `webfetch`, and the browser, but cannot reach the filesystem or a
+shell. This is the main prompt-injection boundary: even a malicious job
+description cannot turn into `curl | sh`.
+
+`jobscan-verifier` is a read-only subagent (`mode: subagent`) that the search
+agent may delegate an independent check to. It can probe and browse but has no
+registration path. The durable version of the same idea is the supervisor's
+separate search worker: split a large lead set into several `search` tasks so
+each batch has its own lease, retry budget and audit trail, rather than one
+long context.
+
+`browse` is a driver, not an agent. The prompt uses the inspect → act → verify
+loop and creates a session with `allowedOrigins` limited to the employer and
+ATS hosts. The browse extension must be connected to the paired browser
+profile; `make agent-doctor` reports `browse_connected` and tells you when it
+is offline. Credentials stay in the browser's secret store; the model types them
+with `secrets.type()` and never sees the value. CAPTCHAs and 2FA are handed
+back, not solved.
+
+## 6. Tool contract
+
+The MCP server (`jobscan/agent/mcp.py`) exposes only typed tools:
+
+| Tool | Write? | Purpose |
+|---|---|---|
+| `jobscan_search_pending` | no | unresolved leads |
+| `jobscan_search_probe` | no | resolve company/URL to a validated ATS board |
+| `jobscan_search_resolve` | optional | resolve one lead; `register=true` re-validates first |
+| `jobscan_search_register` | yes, validated | register a board after a fresh fetch |
+| `jobscan_postings` | no | search tracked postings |
+| `jobscan_application_get` | no | read a queue row |
+| `jobscan_form_dump` | no | run the Playwright form inspector |
+| `jobscan_plan_validate` | no | resolve `value_from` and validate a plan |
+| `jobscan_profile_catalog` | no | list allowed paths, never values |
+| `jobscan_application_mark` | review only | mark `needs_review`/`blocked` |
+| `jobscan_policy_summary` | no | redacted sponsorship/salary/upload policy |
+
+There is deliberately **no submit tool**. The model can propose a plan; the
+supervisor-side handler validates and (if enabled) executes it.
+
+Both agents see the same MCP server, so role separation is enforced by the
+prompt plus deterministic validation, not by separate processes.  If you need
+hard separation, run two servers with a `--role` argument and register them as
+`jobscan-search`/`jobscan-apply`; that is the next step before a multi-tenant
+deployment.
+
+## 7. Search pipeline
+
+Search tasks come in two modes. **Resolve** (the default) starts from the
+unresolved leads the deterministic channels produced. **Discover**
+(`enqueue-search --discover`) runs with no leads at all: the agent chooses
+and refines its own searches for the configured titles, follows employer
+careers pages through the real browser, and stops with a stated reason when
+its query budget is spent, nothing qualifies, or origins are blocked. One
+discovery task per day is idempotent via the dedupe key, so a repeated cron
+tick cannot double it.
+
+```
+leads (freehire/MCF/ddgs) ──► deterministic discovery ──► unresolved leads
+                                                              │
+                                                     search task (resolve)
+                                                ┌─────────────┴─────────────┐
+                                          jobscan_search_resolve      browse careers page
+                                                └─────────────┬─────────────┘
+                                                       proposals JSON
+                                                              │
+                            ┌─────────────────────────────────┤ the same gate for both modes
+                            │                                 │
+                enqueue-search --discover (no leads required)   │
+                     websearch + browse, agent-chosen            │
+                            └────────────────► proposals JSON ─┘
+                                                              │
+                                              re-fetch through real adapter
+                                              require SG roles, reject agency
+                                                reject boards already tracked
+                                                              │
+                                                     register board (auto=1)
+```
+
+The model's output is only a proposal. `SearchHandler.apply`:
+
+1. parses the last JSON object;
+2. rejects aggregators, agencies and duplicate boards;
+3. rejects boards the scanner already tracks, so a repeated discovery run
+   registers nothing twice;
+4. re-fetches every proposal through the real adapter with `require_sg=True`;
+5. registers only a board that returns at least one Singapore role;
+6. records accepted/rejected proposals in the task result and events.
+
+This gives the agent the freedom to browse a messy careers page, while the
+write path stays as strict as the existing discovery path. The task input
+for a discovery run also carries `known_employers` (tracked company names)
+and a `max_searches` budget, so the agent spends its window on employers the
+scanner does not already cover.
+
+## 8. Apply pipeline
+
+```
+queue row ──► apply task ──► predump / browse inspect
+                                   │
+                            plan with value_from refs
+                                   │
+                     resolve values locally (no PII to model)
+                                   │
+                     validate_plan + deterministic preflight
+                                   │
+              review mode ─────────┴───────── auto mode
+                   │                              │
+            needs_review                  claim + authorization
+                   │                              │
+            human reviews                  Playwright fill/submit
+                                                  │
+                                       confirmation text + screenshot
+                                                  │
+                                          mark_submitted
+```
+
+The model never sees the candidate's values. It emits actions such as:
+
+```json
+{"action": "fill", "target": "@label|First name",
+ "value_from": "profile.identity.first_name"}
+```
+
+`resolve_plan_values` expands those references from `application_config.json`
+and `application_policy.json` locally. A missing path is a plan error, not an
+invented answer. The `/apply` prompt tells the model to use `needs_human` when a
+required field cannot be mapped.
+
+The deterministic gate then:
+
+- rejects unknown actions, positional selectors, destructive clicks, and
+  non-allowlisted uploads;
+- checks the email, sponsorship, and salary answers against policy;
+- re-dumps the form and confirms every required field is resolved;
+- for auto mode, requires exactly one submit click and a `textdump` after it;
+- writes the authorization file, runs the existing engine, and requires
+  explicit confirmation text plus a screenshot hash bound to the job origin.
+
+`config/agent.json` ships with `apply.mode = "review"` and `apply.submit =
+false`. Auto submission requires both `mode = "auto"` and `submit = true`, and
+`load_config` refuses `submit = true` unless `application_policy.json` has
+`full_auto_submit: true`.
+
+## 9. Cron and scheduling
+
+Keep the existing three jobs. Add one agent tick:
+
+```bash
+# Create paused for the first review-mode rollout, then resume.
+hermes cron create --name jobscan-agent --script jobscan_agent.sh \
+  --no-agent --deliver origin --paused '*/10 * * * *'
+hermes cron resume jobscan-agent
+```
+
+`scripts/jobscan_agent.sh` runs a hot scan, ranks new eligible roles into the
+apply queue (`scan.py apply enqueue --limit 3`), enqueues search/apply tasks,
+then calls `tick --max-tasks 2`. The tick returns in seconds; workers keep
+running.
+
+Recommended cadence:
+
+| Job | Schedule | Why |
+|---|---|---|
+| hot scan | every 10 min | freshness |
+| full scan | every 2 h | closure/baseline |
+| discovery | every 15 min | new boards |
+| agent tick | every 10 min | drains the ledger, recovers leases |
+| site rebuild | every 10 min | unchanged |
+
+If the host uses `systemd --user` instead of Hermes cron, run the same script
+from a timer. The detached worker is intentionally independent of the
+scheduler's lifetime.
+
+## 10. Safety and security
+
+- **Least privilege**: no shell/edit/write/read for agents; MCP + browse only.
+- **Origin pinning**: search registration and application evidence are bound to
+  the employer/ATS origin, not a redirect chain.
+- **No PII in prompts**: profile values are resolved after the model turn.
+- **No model-controlled submit**: the submit path is deterministic and requires
+  a queue claim token plus an authorization file.
+- **Irreversible ambiguity blocks**: a dead worker during submit becomes
+  `needs_review`, not a retry.
+- **Uploads fail closed**: every upload must be in `approved_uploads` and exist
+  on disk; agent paths are re-checked after resolution.
+- **Prompt injection**: page text is labelled untrusted; tools never accept
+  free-form SQL or shell; the agent cannot write files.  Browse sessions are
+  scoped by the prompt's `allowedOrigins` instruction, not by the MCP server,
+  so review the run transcript for unexpected origins during the review-mode
+  rollout.
+- **Budgets**: per-tick task cap, daily run cap, daily cost cap, per-task
+  timeout, max attempts.
+- **Kill switch**: `enabled: false` in `config/agent.json`, or
+  `JOBSCAN_AGENT_DISABLED=1`.
+
+## 11. Observability and evaluation
+
+Useful queries:
+
+```bash
+python3 -m jobscan.agent status
+python3 -m jobscan.agent tasks --status blocked
+python3 -m jobscan.agent show 42
+```
+
+Metrics worth tracking:
+
+- search: proposals per task, acceptance rate, boards added per week;
+- apply: plans per portal, validation failure reasons, review rate, submission
+  confirmation rate, duplicate-prevention events;
+- operations: lease recoveries, blocked tasks, cost per accepted board and per
+  submitted application;
+- quality: false-positive boards (no SG roles after a week), applications that
+  needed manual repair.
+
+The transcript and artifacts make failures replayable without another model
+call. Start with a shadow/review rollout, compare agent proposals with the
+deterministic discovery output, then enable auto submission for one ATS family
+at a time.
+
+## 12. Rollout phases
+
+1. **Shadow (current default)**: search tasks register validated boards; apply
+   tasks produce reviewable plans and never submit.
+2. **Assisted**: a human reviews `needs_review` rows, fixes the prompt/plan, and
+   requeues. Track which portals fail.
+3. **Auto for known ATS**: set `apply.mode = "auto"`, keep `submit = false` for
+   one week to exercise preflight and evidence without filing.
+4. **Auto submit**: set `submit = true` for one ATS family, with a daily cap of
+   1–3 and receipt verification. Expand only after a clean confirmation rate.
+5. **Fleet**: multiple workers, per-domain serialization, and a cost budget per
+   provider.
+
+## 13. Limits and next steps
+
+- The apply engine and the browse session are separate browsers today. A portal
+  that only works in the logged-in browse session needs a browse-native
+  executor; the current auto path is strongest on standard ATS forms.
+- The search prompt can propose a board that passes one day and disappears the
+  next; the existing auto-board health checks still apply.
+- The MCP tool server is read-mostly by design. Adding a write tool should
+  always mean adding a deterministic validation and an audit event first.
+- Multi-step applications currently plan one step per turn. The ledger can
+  already checkpoint `session_id`; the next step is a `step_index` in the task
+  payload and a page-diff check between turns.
+
+## File map
+
+```
+config/agent.json                  budgets, modes, paths
+config/opencode.template.json      generated opencode.json source
+opencode.json                      MCP servers + custom agents (generated)
+prompts/agent/search.md            scout system prompt
+prompts/agent/verify.md            read-only verifier subagent prompt
+prompts/agent/apply.md             form-planning system prompt
+jobscan/agent/
+  config.py                        fail-closed config loader
+  ledger.py                        tasks, leases, runs, events, artifacts
+  opencode.py                      JSONL runner + parser
+  supervisor.py                    tick, budget, spawn, reap, status
+  worker.py                        one bounded turn + handler commit
+  tools.py                         deterministic tool implementations
+  mcp.py                           MCP stdio server
+  cli.py                           operator CLI
+  handlers/search.py               proposal validation + registration
+  handlers/apply.py                value resolution + plan validation + submit gate
+scripts/jobscan_agent.sh           cron entry point
+tests/test_jobscan_agent.py        ledger, runner, MCP, handlers
+```

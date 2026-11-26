@@ -1,0 +1,63 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "jobscan": {
+      "type": "local",
+      "command": ["{{PYTHON}}", "-m", "jobscan.agent.mcp"],
+      "environment": {
+        "JOBSCAN_AGENT_CONFIG": "{{CONFIG}}"
+      }
+    },
+    "browse": {
+      "type": "local",
+      "command": ["{{NODE}}", "{{BROWSE_CLI}}", "mcp"]
+    }
+  },
+  "agent": {
+    "jobscan-search": {
+      "description": "Resolve Singapore job leads to employer-owned ATS boards",
+      "mode": "primary",
+      "prompt": "{file:./prompts/agent/search.md}",
+      "permission": {
+        "shell": "deny",
+        "edit": "deny",
+        "write": "deny",
+        "read": "deny",
+        "webfetch": "allow",
+        "websearch": "allow",
+        "browser": "allow",
+        "skill": "deny"
+      }
+    },
+    "jobscan-verifier": {
+      "description": "Independently verify a proposed employer board (read-only)",
+      "mode": "subagent",
+      "prompt": "{file:./prompts/agent/verify.md}",
+      "permission": {
+        "shell": "deny",
+        "edit": "deny",
+        "write": "deny",
+        "read": "deny",
+        "webfetch": "allow",
+        "websearch": "allow",
+        "browser": "allow",
+        "skill": "deny"
+      }
+    },
+    "jobscan-apply": {
+      "description": "Inspect an application form and propose a safe, reviewable plan",
+      "mode": "primary",
+      "prompt": "{file:./prompts/agent/apply.md}",
+      "permission": {
+        "shell": "deny",
+        "edit": "deny",
+        "write": "deny",
+        "read": "deny",
+        "webfetch": "allow",
+        "websearch": "deny",
+        "browser": "allow",
+        "skill": "deny"
+      }
+    }
+  }
+}

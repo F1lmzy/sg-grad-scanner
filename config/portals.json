@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "_note": "Apply-side portal profiles. 'match' is a host regex. 'sources' maps scanner adapters to a profile when the host is opaque (Phenom/Eightfold/custom). Templates use {url}; the driver still detects the real state. Confirmation hosts are an allowlist for cross-origin thank-you pages; default is same-origin only.",
+  "portals": [
+    {
+      "name": "greenhouse",
+      "match": ["(^|\\.)greenhouse\\.io$", "(^|\\.)grnhse\\.com$"],
+      "sources": ["greenhouse"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["greenhouse", "grnhse"],
+      "requires_account": false,
+      "iframe": true,
+      "submit_labels": ["Submit Application", "Submit application", "Apply"],
+      "confirmation": {
+        "text_patterns": ["thank you for applying", "application (?:has been |was )?(?:received|submitted)", "we have received your application"],
+        "url_patterns": ["confirmation", "thank"]
+      },
+      "quirks": ["security_code_email"]
+    },
+    {
+      "name": "lever",
+      "match": ["(^|\\.)lever\\.co$"],
+      "sources": ["lever"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["lever"],
+      "requires_account": false,
+      "iframe": false,
+      "submit_labels": ["Submit application", "Submit Application"],
+      "confirmation": {
+        "text_patterns": ["thank you for applying", "application (?:has been |was )?(?:received|submitted)", "we have received your application"],
+        "url_patterns": ["thanks", "confirmation"]
+      },
+      "quirks": []
+    },
+    {
+      "name": "ashby",
+      "match": ["(^|\\.)ashbyhq\\.com$"],
+      "sources": ["ashby"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["ashby"],
+      "requires_account": false,
+      "iframe": false,
+      "submit_labels": ["Submit Application", "Submit application"],
+      "confirmation": {
+        "text_patterns": ["application (?:has been |was )?(?:received|submitted)", "thank you for applying"],
+        "url_patterns": ["confirmation", "thanks"]
+      },
+      "quirks": []
+    },
+    {
+      "name": "workable",
+      "match": ["(^|\\.)workable\\.com$"],
+      "sources": ["workable"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["workable"],
+      "requires_account": false,
+      "iframe": false,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {
+        "text_patterns": ["thanks for applying", "application (?:has been |was )?(?:received|submitted)"],
+        "url_patterns": ["thanks", "confirmation"]
+      },
+      "quirks": []
+    },
+    {
+      "name": "smartrecruiters",
+      "match": ["(^|\\.)smartrecruiters\\.com$"],
+      "sources": ["smartrecruiters"],
+      "family": "account_form",
+      "strategy": "ats_form_account",
+      "apply_url": "{url}",
+      "fingerprints": ["smartrecruiters"],
+      "requires_account": true,
+      "iframe": false,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {
+        "text_patterns": ["application (?:has been |was )?(?:received|submitted)", "thank you for applying"],
+        "url_patterns": ["confirmation", "thanks"]
+      },
+      "quirks": ["account_optional"]
+    },
+    {
+      "name": "recruitee",
+      "match": ["(^|\\.)recruitee\\.com$"],
+      "sources": ["recruitee"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["recruitee"],
+      "requires_account": false,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {"text_patterns": ["thank you", "application (?:received|submitted)"]},
+      "quirks": []
+    },
+    {
+      "name": "teamtailor",
+      "match": ["(^|\\.)teamtailor\\.com$"],
+      "sources": ["teamtailor"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["teamtailor"],
+      "requires_account": false,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {"text_patterns": ["thank you", "application (?:received|submitted)"]},
+      "quirks": []
+    },
+    {
+      "name": "breezy",
+      "match": ["(^|\\.)breezy\\.hr$"],
+      "sources": ["breezy"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["breezy"],
+      "requires_account": false,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {"text_patterns": ["thank you", "application (?:received|submitted)"]},
+      "quirks": []
+    },
+    {
+      "name": "personio",
+      "match": ["(^|\\.)personio\\.(?:de|com)$"],
+      "sources": ["personio"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["personio"],
+      "requires_account": false,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {"text_patterns": ["thank you", "application (?:received|submitted)"]},
+      "quirks": []
+    },
+    {
+      "name": "bamboohr",
+      "match": ["(^|\\.)bamboohr\\.com$"],
+      "sources": ["bamboohr"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["bamboohr"],
+      "requires_account": false,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {"text_patterns": ["thank you", "application (?:received|submitted)"]},
+      "quirks": []
+    },
+    {
+      "name": "jazzhr",
+      "match": ["(^|\\.)applytojob\\.com$"],
+      "sources": ["jazzhr"],
+      "family": "simple_form",
+      "strategy": "ats_form_simple",
+      "apply_url": "{url}",
+      "fingerprints": ["jazzhr", "applytojob"],
+      "requires_account": false,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {"text_patterns": ["thank you", "application (?:received|submitted)"]},
+      "quirks": []
+    },
+    {
+      "name": "jobvite",
+      "match": ["(^|\\.)jobvite\\.com$"],
+      "sources": ["jobvite"],
+      "family": "account_form",
+      "strategy": "ats_form_account",
+      "apply_url": "{url}",
+      "fingerprints": ["jobvite"],
+      "requires_account": true,
+      "submit_labels": ["Submit application", "Apply"],
+      "confirmation": {"text_patterns": ["thank you", "application (?:received|submitted)"]},
+      "quirks": []
+    },
+    {
+      "name": "workday",
+      "match": ["(^|\\.)myworkdayjobs\\.com$", "(^|\\.)workday\\.com$"],
+      "sources": ["workday"],
+      "family": "enterprise_multistep",
+      "strategy": "ats_form_enterprise",
+      "apply_url": "{url}",
+      "fingerprints": ["workday", "myworkdayjobs"],
+      "requires_account": true,
+      "iframe": false,
+      "submit_labels": ["Submit", "Submit Application"],
+      "confirmation": {
+        "text_patterns": ["application (?:has been |was )?(?:submitted|received)", "thank you for applying", "we have received your application"],
+        "url_patterns": ["confirmation", "thank"]
+      },
+      "quirks": ["session_state", "custom_dropdowns", "two_click_save", "honeypot", "security_code_email"]
+    },
+    {
+      "name": "successfactors",
+      "match": ["(^|\\.)successfactors\\.(?:com|eu)$", "(^|\\.)sapsf\\.com$", "(^|\\.)jobs\\.sap\\.com$"],
+      "sources": ["successfactors"],
+      "family": "enterprise_multistep",
+      "strategy": "ats_form_enterprise",
+      "apply_url": "{url}",
+      "fingerprints": ["successfactors", "sapsf"],
+      "requires_account": true,
+      "submit_labels": ["Submit", "Submit application"],
+      "confirmation": {"text_patterns": ["application (?:received|submitted)", "thank you"]},
+      "quirks": ["session_state", "locale_variants"]
+    },
+    {
+      "name": "icims",
+      "match": ["(^|\\.)icims\\.com$"],
+      "sources": ["icims"],
+      "family": "enterprise_multistep",
+      "strategy": "ats_form_enterprise",
+      "apply_url": "{url}",
+      "fingerprints": ["icims"],
+      "requires_account": true,
+      "submit_labels": ["Submit", "Submit application"],
+      "confirmation": {"text_patterns": ["application (?:received|submitted)", "thank you"]},
+      "quirks": ["iframe", "session_state"]
+    },
+    {
+      "name": "oracle_taleo",
+      "match": ["(^|\\.)taleo\\.net$", "(^|\\.)oraclecloud\\.com$", "(^|\\.)oracle\\.com$"],
+      "sources": ["oracle"],
+      "family": "enterprise_multistep",
+      "strategy": "ats_form_enterprise",
+      "apply_url": "{url}",
+      "fingerprints": ["taleo", "oracle"],
+      "requires_account": true,
+      "submit_labels": ["Submit", "Submit application"],
+      "confirmation": {"text_patterns": ["application (?:received|submitted)", "thank you"]},
+      "quirks": ["session_state", "legacy_frames"]
+    },
+    {
+      "name": "phenom",
+      "match": ["(^|\\.)phenompeople\\.com$"],
+      "sources": ["phenom"],
+      "family": "resolve_then_ats",
+      "strategy": "resolve_then_ats",
+      "apply_url": "{url}",
+      "fingerprints": ["phenom"],
+      "requires_account": false,
+      "submit_labels": [],
+      "confirmation": {"text_patterns": []},
+      "quirks": ["resolve_underlying_ats"]
+    },
+    {
+      "name": "eightfold",
+      "match": ["(^|\\.)eightfold\\.ai$"],
+      "sources": ["eightfold"],
+      "family": "resolve_then_ats",
+      "strategy": "resolve_then_ats",
+      "apply_url": "{url}",
+      "fingerprints": ["eightfold"],
+      "requires_account": false,
+      "submit_labels": [],
+      "confirmation": {"text_patterns": []},
+      "quirks": ["resolve_underlying_ats"]
+    },
+    {
+      "name": "bytedance",
+      "match": ["(^|\\.)bytedance\\.com$", "(^|\\.)lifeattiktok\\.com$"],
+      "sources": ["bytedance"],
+      "family": "account_form",
+      "strategy": "ats_form_account",
+      "apply_url": "{url}",
+      "fingerprints": ["bytedance", "tiktok"],
+      "requires_account": true,
+      "submit_labels": ["Submit", "Apply"],
+      "confirmation": {"text_patterns": ["application (?:received|submitted)", "thank you"]},
+      "quirks": ["account_required"]
+    },
+    {
+      "name": "workatsea",
+      "match": ["(^|\\.)workatsea\\.com$", "(^|\\.)careers\\.shopee\\.sg$"],
+      "sources": ["workatsea"],
+      "family": "account_form",
+      "strategy": "ats_form_account",
+      "apply_url": "{url}",
+      "fingerprints": ["workatsea", "shopee"],
+      "requires_account": true,
+      "submit_labels": ["Submit", "Apply"],
+      "confirmation": {"text_patterns": ["application (?:received|submitted)", "thank you"]},
+      "quirks": ["account_required"]
+    }
+  ]
+}

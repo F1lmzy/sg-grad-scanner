@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "_note": "Operational settings for the auto-apply subsystem. This file is safe to edit; application_config.json is the candidate profile and application_policy.json is the fail-closed policy.",
+  "mode": "review",
+  "daily_cap": 10,
+  "per_company_weekly_cap": 2,
+  "min_match_score": 0.55,
+  "max_age_days": 30,
+  "active_hours": {
+    "start": "08:00",
+    "end": "23:00",
+    "timezone": "Asia/Singapore"
+  },
+  "rate_limit_per_domain_seconds": 600,
+  "auto_submit_strategies": [
+    "ats_form_simple",
+    "ats_form_enterprise"
+  ],
+  "review_strategies": [
+    "generic_form",
+    "resolve_then_ats",
+    "llm_mapper",
+    "vision",
+    "manual"
+  ],
+  "llm": {
+    "enabled": false,
+    "provider": "hermes",
+    "model": "",
+    "max_calls_per_app": 8,
+    "max_calls_per_step": 2,
+    "min_confidence": 0.9,
+    "send_pii": false,
+    "timeout_seconds": 90
+  },
+  "vision": {
+    "enabled": false,
+    "max_calls_per_step": 5
+  },
+  "worker": {
+    "max_per_run": 2,
+    "stale_minutes": 45,
+    "headless": true,
+    "max_application_seconds": 900
+  },
+  "artifacts": {
+    "retention_days": 90
+  }
+}
