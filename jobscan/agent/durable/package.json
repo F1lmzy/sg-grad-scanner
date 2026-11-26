@@ -1,0 +1,13 @@
+{
+  "name": "jobscan-agent-durable",
+  "private": true,
+  "version": "1.0.0",
+  "description": "pi-durable worker runtime for jobscan agent tasks (one durable model turn per task)",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@earendil-works/pi-durable": "1.6.1",
+    "@earendil-works/pi-ai": "1.6.1",
+    "@earendil-works/chord": "1.6.1"
+  }
+}

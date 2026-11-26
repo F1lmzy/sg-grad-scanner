@@ -23,7 +23,51 @@ from . import ledger
 from .config import AgentConfig, load_config
 from .handlers import TaskContext, get_handler
 from .handlers.apply import PlanError
-from .opencode import run_prompt
+from .opencode import run_prompt as run_opencode_prompt
+
+
+def _run_model_turn(
+    prepared,
+    config: AgentConfig,
+    run_dir,
+    *,
+    kind: str,
+    payload: dict[str, Any],
+    task_id: int,
+):
+    """Run one bounded model turn through the configured runner.
+
+    Both adapters return the same ``OpenCodeRun`` shape; the durable runner
+    additionally receives the task payload (for the task-scoped tool env and
+    the browse origin pinning) and the task id (for its stable requestId).
+    """
+    if config.runner == "pi-durable":
+        from .durable_adapter import run_prompt as run_durable_prompt
+
+        return run_durable_prompt(
+            prepared.prompt,
+            config=config,
+            agent=prepared.agent or config.search_agent,
+            run_dir=run_dir,
+            session_id=prepared.session_id,
+            model=prepared.model,
+            timeout=config.timeout_seconds,
+            payload=payload,
+            task_id=task_id,
+            kind=kind,
+        )
+    return run_opencode_prompt(
+        prepared.prompt,
+        config=config,
+        agent=prepared.agent or config.search_agent,
+        run_dir=run_dir,
+        session_id=prepared.session_id,
+        model=prepared.model,
+        timeout=config.timeout_seconds,
+        payload=payload,
+        task_id=task_id,
+        kind=kind,
+    )
 
 
 def _worker_id() -> str:
@@ -137,17 +181,17 @@ def run_task(
             raise RuntimeError("lease was lost before the model turn started")
         # NOTE: do not pass a per-task application id through the environment.
         # opencode may reuse an MCP server process across sessions, which would
-        # make a shared scope variable leak between workers.  The tool surface
-        # is already limited to review/blocked writes; task scoping belongs in
+        # make a shared scope variable leak between workers.  The durable runner
+        # scopes per tool-call process instead (see durable_adapter), so the
+        # same caveat does not apply there; task scoping for opencode stays in
         # the prompt and in the handler that knows the queue row.
-        run = run_prompt(
-            prepared.prompt,
-            config=config,
-            agent=prepared.agent or config.search_agent,
-            run_dir=run_dir,
-            session_id=prepared.session_id,
-            model=prepared.model,
-            timeout=config.timeout_seconds,
+        run = _run_model_turn(
+            prepared,
+            config,
+            run_dir,
+            kind=str(task["kind"]),
+            payload=ctx.payload,
+            task_id=ctx.task_id,
         )
         ledger.finish_run(
             conn,

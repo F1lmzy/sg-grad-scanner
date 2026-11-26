@@ -1,5 +1,6 @@
 .PHONY: scan hot discover discover-ddgs search-setup site test validate init list boards \
-	agent-init agent-doctor agent-status agent-tasks agent-tick agent-search agent-apply agent-opencode
+	agent-init agent-doctor agent-status agent-tasks agent-tick agent-search agent-apply agent-opencode \
+	durable-setup durable-smoke
 
 scan:
 	python3 scan.py run
@@ -66,3 +67,10 @@ agent-apply:
 
 agent-opencode:
 	python3 -m jobscan.agent install-opencode --force
+
+# --- pi-durable worker runtime -------------------------------------------
+durable-setup:
+	cd jobscan/agent/durable && npm install --no-audit --no-fund
+
+durable-smoke:
+	node jobscan/agent/durable/smoke.mjs

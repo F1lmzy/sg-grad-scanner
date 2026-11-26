@@ -239,12 +239,17 @@ def run_prompt(
     timeout: int | None = None,
     cwd: str | Path | None = None,
     env: dict[str, str] | None = None,
+    payload: dict[str, Any] | None = None,
+    task_id: int = 0,
+    kind: str = "",
 ) -> OpenCodeRun:
     """Run one opencode turn and capture its event stream.
 
     The caller owns the run directory; the adapter writes ``prompt.txt``,
     ``transcript.jsonl`` and ``stdout.jsonl`` there so a failed attempt can be
-    replayed without another model call.
+    replayed without another model call.  ``payload``/``task_id``/``kind`` keep
+    the signature at parity with the durable adapter; opencode ignores them
+    (its MCP surface cannot be per-task scoped; see worker.py).
     """
     directory = Path(run_dir)
     directory.mkdir(parents=True, exist_ok=True)

@@ -24,6 +24,7 @@ DEFAULT_SCAN_DB = ROOT / "data" / "jobscan.sqlite3"
 DEFAULT_APPLY_DB = ROOT / "data" / "applications.sqlite3"
 
 VALID_MODES = {"shadow", "review", "auto"}
+VALID_RUNNERS = {"opencode", "pi-durable"}
 
 
 class ConfigError(ValueError):
@@ -97,6 +98,26 @@ class ApplySettings:
 
 
 @dataclass(frozen=True)
+class DurableSettings:
+    """Where and how the pi-durable worker runs one model turn.
+
+    No secret ever lives here: the provider reads its API key from the
+    environment (opencode-go reads ``OPENCODE_API_KEY``), and only the env
+    var's *name* would ever be configured.
+    """
+
+    db_path: Path = ROOT / "data" / "agent-durable.sqlite3"
+    package_dir: Path = ROOT / "jobscan" / "agent" / "durable"
+    node_bin: str = "node"
+    provider: str = ""
+    model: str = ""
+    tool_timeout_seconds: int = 150
+    browse_cli: Path = Path("/home/kavin/browse/cli/dist/cli.mjs")
+    browse_enabled: bool = True
+    browse_execute_timeout_seconds: int = 120
+
+
+@dataclass(frozen=True)
 class AgentConfig:
     enabled: bool = True
     db_path: Path = DEFAULT_DB
@@ -126,6 +147,8 @@ class AgentConfig:
     extra_args: tuple[str, ...] = ()
     search: SearchSettings = field(default_factory=SearchSettings)
     apply: ApplySettings = field(default_factory=ApplySettings)
+    runner: str = "opencode"
+    durable: DurableSettings = field(default_factory=DurableSettings)
 
     def public(self) -> dict[str, Any]:
         """A serialisable view that is safe to print."""
@@ -146,6 +169,14 @@ class AgentConfig:
             "daily_task_limit": self.daily_task_limit,
             "daily_cost_limit": self.daily_cost_limit,
             "dry_run": self.dry_run,
+            "runner": self.runner,
+            "durable": {
+                "db_path": str(self.durable.db_path),
+                "package_dir": str(self.durable.package_dir),
+                "provider": self.durable.provider or "(unset)",
+                "model": self.durable.model or "(unset)",
+                "browse_enabled": self.durable.browse_enabled,
+            },
             "search": {
                 "enabled": self.search.enabled,
                 "max_leads": self.search.max_leads,
@@ -196,6 +227,7 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
     apply_raw = _section(payload, "apply")
     opencode_raw = _section(payload, "opencode")
     budgets_raw = _section(payload, "budgets")
+    durable_raw = _section(payload, "durable")
 
     search = SearchSettings(
         enabled=_bool(search_raw.get("enabled"), True),
@@ -215,6 +247,10 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
     if submit and mode != "auto":
         raise ConfigError("apply.submit requires apply.mode='auto'")
 
+    runner = str(payload.get("runner") or "opencode").strip().lower()
+    if runner not in VALID_RUNNERS:
+        raise ConfigError(f"runner must be one of {sorted(VALID_RUNNERS)}")
+
     apply_settings = ApplySettings(
         enabled=_bool(apply_raw.get("enabled"), False),
         mode=mode,
@@ -222,6 +258,20 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
         max_per_day=_int(apply_raw.get("max_per_day"), 3, minimum=1),
         require_receipt=_bool(apply_raw.get("require_receipt"), True),
         predump=_bool(apply_raw.get("predump"), True),
+    )
+
+    durable_settings = DurableSettings(
+        db_path=_path(durable_raw.get("db_path"), DurableSettings().db_path),
+        package_dir=_path(durable_raw.get("package_dir"), DurableSettings().package_dir),
+        node_bin=str(durable_raw.get("node_bin") or "node"),
+        provider=str(durable_raw.get("provider") or "").strip(),
+        model=str(durable_raw.get("model") or "").strip(),
+        tool_timeout_seconds=_int(durable_raw.get("tool_timeout_seconds"), 150, minimum=10),
+        browse_cli=_path(durable_raw.get("browse_cli"), DurableSettings().browse_cli),
+        browse_enabled=_bool(durable_raw.get("browse_enabled"), True),
+        browse_execute_timeout_seconds=_int(
+            durable_raw.get("browse_execute_timeout_seconds"), 120, minimum=10
+        ),
     )
 
     config = AgentConfig(
@@ -253,6 +303,8 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
         extra_args=_strings(opencode_raw.get("extra_args"), ()),
         search=search,
         apply=apply_settings,
+        runner=runner,
+        durable=durable_settings,
     )
 
     # Environment variables are for one-off operations and cron wrappers; the
@@ -277,6 +329,14 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
 
     if config.max_tasks_per_tick > config.max_concurrent:
         config = replace(config, max_tasks_per_tick=config.max_concurrent)
+    # Fail closed at load time, not mid-task: an unconfigured durable runner
+    # must never be discovered by a worker that already holds a lease.
+    if config.runner == "pi-durable" and not (
+        config.durable.provider and config.durable.model
+    ):
+        raise ConfigError(
+            "runner=pi-durable requires durable.provider and durable.model in config/agent.json"
+        )
     if config.apply.submit:
         policy = _load_policy(config.policy)
         if not policy.get("full_auto_submit"):

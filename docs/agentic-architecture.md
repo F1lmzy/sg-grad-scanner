@@ -359,7 +359,19 @@ at a time.
 
 - The apply engine and the browse session are separate browsers today. A portal
   that only works in the logged-in browse session needs a browse-native
-  executor; the current auto path is strongest on standard ATS forms.
+  executor; the current auto path is strongest on standard ATS forms. The
+  pi-durable worker pins the browse session's origin allowlist from the queue
+  row (relay-enforced, not prompt-requested) for inspection; a browse-native
+  submit executor keeps the same claim-token + authorization + receipt gates
+  before it is allowed to click.
+- `runner: "pi-durable"` hosts each model turn on pi-durable (one conversation
+  per task, requestId-deduped submissions, per-tool-call durable intents, all
+  tools replay-unsafe). It does NOT make browser actions exactly-once: an
+  interrupted tool call returns an `interrupted` error result, and the queue's
+  claim-token / submission-boundary / receipt-evidence machinery remains the
+  idempotency layer. `python3 -m jobscan.agent verify-receipt <id>
+  --evidence <confirmation.json>` completes a crashed-but-filed submission
+  from re-validated evidence instead of risking a duplicate click.
 - The search prompt can propose a board that passes one day and disappears the
   next; the existing auto-board health checks still apply.
 - The MCP tool server is read-mostly by design. Adding a write tool should
@@ -378,16 +390,21 @@ prompts/agent/search.md            scout system prompt
 prompts/agent/verify.md            read-only verifier subagent prompt
 prompts/agent/apply.md             form-planning system prompt
 jobscan/agent/
-  config.py                        fail-closed config loader
+  config.py                        fail-closed config loader (runner + durable settings)
   ledger.py                        tasks, leases, runs, events, artifacts
-  opencode.py                      JSONL runner + parser
+  opencode.py                      opencode JSONL runner + parser (fallback runner)
+  durable_adapter.py               pi-durable runner adapter (same OpenCodeRun contract)
+  durable_tools.py                 one task-scoped tool call per process for the worker
+  durable/worker.mjs               Node worker: harness, extensions, pinned browse session
+  durable/smoke.mjs                offline smoke (faux provider, no network/key)
   supervisor.py                    tick, budget, spawn, reap, status
-  worker.py                        one bounded turn + handler commit
+  worker.py                        one bounded turn + runner dispatch + handler commit
   tools.py                         deterministic tool implementations
   mcp.py                           MCP stdio server
-  cli.py                           operator CLI
+  cli.py                           operator CLI (incl. verify-receipt crash repair)
   handlers/search.py               proposal validation + registration
   handlers/apply.py                value resolution + plan validation + submit gate
 scripts/jobscan_agent.sh           cron entry point
-tests/test_jobscan_agent.py        ledger, runner, MCP, handlers
+tests/test_jobscan_agent.py        ledger, opencode runner, MCP, handlers
+tests/test_durable_agent.py         durable runner, tool bridge, step contract, receipt repair
 ```

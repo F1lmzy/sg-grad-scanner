@@ -34,8 +34,9 @@ State and reports:
 | `reports/latest.md` / `latest.json` | latest full-run report |
 | `reports/runs/<run_id>.json` | immutable per-run report |
 | `reports/alerts.jsonl` | append-only alert outbox |
-| `config/agent.json` | agent budgets, modes, model/agent names |
+| `config/agent.json` | agent budgets, modes, runner and model names |
 | `data/agent.sqlite3` | agent tasks, runs, events, artifacts |
+| `data/agent-durable.sqlite3` | pi-durable turn state (derived; one writer) |
 | `opencode.json` | generated MCP servers (`jobscan`, `browse`) and custom agents |
 
 ## How a run works
@@ -268,17 +269,27 @@ Quick start:
 
 ```bash
 make agent-init          # create data/agent.sqlite3
-make agent-opencode      # generate opencode.json (MCP servers + agents)
-make agent-doctor        # check opencode, browse, DBs, prompts, policy
+make durable-setup      # install @earendil-works/pi-durable (Node >= 22)
+make durable-smoke       # offline: storage, one turn, requestId dedup, no key
+make agent-doctor        # check the runner, browse, DBs, prompts, policy
 make agent-search        # enqueue unresolved leads
 make agent-discover      # enqueue a browser-led discovery task (no leads needed)
 make agent-tick          # claim and spawn detached workers
 make agent-status        # queue, budgets, recent tasks
 ```
 
-Set `opencode.model` in `config/agent.json` to a model you have access to
-(empty means opencode's default). Free tiers are rate-limited; a `provider.free-limit`
-event is retried by the ledger, not treated as a successful run.
+Two model-turn runners exist. `runner: "opencode"` runs each turn as
+`opencode run` with the generated MCP servers. `runner: "pi-durable"`
+(default) hosts the turn on `@earendil-works/pi-durable` (SQLite, one
+conversation per task, tool-call intents committed before execution): a worker
+killed mid-turn resumes the same durable submission on the next attempt
+instead of paying for a fresh one, and a tool call cut off by a crash comes
+back to the model as an `interrupted` error result — never an automatic
+replay of a page action. Set `durable.provider` / `durable.model` in
+`config/agent.json`; the `opencode-go` provider reads its key from
+`OPENCODE_API_KEY` (export it in the worker's environment, never in config
+files). Flip `runner` back to `"opencode"` to roll back; the pi-durable
+database is derived state and can be deleted without losing business state.
 
 Browser tasks need the `browse` extension connected to the paired browser
 profile; `make agent-doctor` reports `browse_connected` and warns when it is

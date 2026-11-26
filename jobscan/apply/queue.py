@@ -456,6 +456,48 @@ def mark_submitted(job_id, token, confirmation, db_path=None, now=None):
     )
 
 
+def confirm_recorded_submission(job_id, evidence, db_path=None, now=None):
+    """Complete a crashed submission from its recorded, re-validated evidence.
+
+    For a row whose worker died after the submit click but before
+    ``mark_submitted`` — stale recovery leaves it ``blocked``/``needs_review``
+    with ``submission_started_at`` still set.  The evidence is re-validated
+    exactly like ``mark_submitted`` (job-bound id, same-origin confirmation
+    text, sha256 artifact in a scanner run dir), then recorded.  This never
+    clicks anything: it turns "submitted but recorded as uncertain" into a
+    deterministic completion, so a human never has to choose between a
+    duplicate application and a lost receipt.
+    """
+    connection = _connect(db_path)
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            """SELECT * FROM applications
+               WHERE id=? AND status IN ('blocked','needs_review')
+                 AND submission_started_at IS NOT NULL AND claim_token IS NULL""",
+            (int(job_id),),
+        ).fetchone()
+        if row is None:
+            connection.rollback()
+            raise ValueError("no crashed submission boundary to confirm")
+        confirmation_json = _validate_confirmation(row, evidence)
+        timestamp = _iso(now)
+        cursor = connection.execute(
+            """UPDATE applications
+               SET status='submitted', confirmation=?, submitted_at=?, updated_at=?
+               WHERE id=? AND status IN ('blocked','needs_review')
+                 AND submission_started_at IS NOT NULL AND claim_token IS NULL""",
+            (confirmation_json, timestamp, timestamp, int(job_id)),
+        )
+        if cursor.rowcount != 1:
+            connection.rollback()
+            raise ValueError("submission boundary changed while confirming")
+        connection.commit()
+    finally:
+        connection.close()
+    return {"status": "submitted", "id": int(job_id)}
+
+
 def mark_submitting(job_id, token, db_path=None, now=None):
     timestamp = _iso(now)
     _claimed_update(

@@ -37,6 +37,9 @@ def _config(tmp_path: Path, **overrides) -> AgentConfig:
         "scan_db": tmp_path / "jobscan.sqlite3",
         "apply_db": tmp_path / "applications.sqlite3",
         "dry_run": False,
+        # These tests exercise the opencode adapter; the pi-durable path has its
+        # own suite in test_durable_agent.py.
+        "runner": "opencode",
         "apply": dataclasses.replace(
             base.apply, enabled=True, mode="review", submit=False, predump=False
         ),

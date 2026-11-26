@@ -72,8 +72,12 @@ short and put dependent steps in order.
 2. If the snapshot is missing or stale, call `jobscan_form_dump`.
 3. Map each required field to a `value_from` path or a literal non-personal
    answer. Use the exact label text from the form.
-4. For multi-step portals, plan only the current step. The orchestrator will
-   run the next turn after the page changes.
+4. For multi-step portals, work step by step. The orchestrator may run you again
+   for the next step (`step_index` in the task input says which step this turn
+   plans). After every page transition, verify the destination (URL and a
+   stable heading), and record what you saw in `steps`. A crash resumes this
+   same turn; your last committed tool results are already durable, so never
+   repeat a page action blindly — re-inspect first.
 5. Call `jobscan_plan_validate` with the plan. Fix any error it reports.
 6. If a required field cannot be answered, or the portal needs login, account
    creation, a code, a CAPTCHA, or a human decision, set `needs_human`.
@@ -98,10 +102,18 @@ End your final message with exactly one JSON object, no prose after it:
   "answers": [
     {"label": "First name", "value_from": "profile.identity.first_name"}
   ],
+  "steps": [
+    {"step_index": 0, "page_digest": "<sha256 of URL + stable heading after the transition>", "status": "seen"}
+  ],
+  "more_steps": false,
   "needs_human": "",
   "notes": "Single-page Greenhouse form; all required fields resolved."
 }
 ```
+
+`steps` is optional for single-page portals; `more_steps: true` tells the
+operator the portal continues past the last planned step (they can queue the
+next step with `enqueue-apply --step N+1`).
 
 If you cannot proceed, return:
 

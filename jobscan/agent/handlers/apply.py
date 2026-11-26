@@ -92,6 +92,7 @@ class ApplyHandler:
         policy = profile.policy
         task_input = {
             "job": compact,
+            "step_index": int(ctx.payload.get("step_index") or 0),
             "mode": config.apply.mode,
             "submit_allowed": bool(config.apply.submit),
             "policy": {
@@ -116,6 +117,14 @@ class ApplyHandler:
             "output_schema": {
                 "plan": {"actions": ["same action vocabulary as the engine"]},
                 "answers": [{"label": "form label", "value_from": "profile.identity.first_name"}],
+                "steps": [
+                    {
+                        "step_index": "current step number",
+                        "page_digest": "sha256 of URL + stable heading after the transition",
+                        "status": "seen",
+                    }
+                ],
+                "more_steps": "true when the portal continues past the last planned step",
                 "needs_human": "empty when autonomous; a concrete reason otherwise",
                 "notes": "short operational note",
             },
@@ -153,6 +162,10 @@ class ApplyHandler:
             answers_path = ctx.write_json("answers.json", payload.get("answers"))
             ctx.artifact(answers_path, "answers")
         needs_human = str(payload.get("needs_human") or "").strip()
+        steps = payload.get("steps")
+        if isinstance(steps, list) and steps:
+            steps_path = ctx.write_json("steps.json", steps)
+            ctx.artifact(steps_path, "steps")
         plan = payload.get("plan")
         if isinstance(plan, list):
             plan = {"actions": plan}
@@ -213,7 +226,11 @@ class ApplyHandler:
                 ctx,
                 "agent plan prepared for review",
                 payload,
-                extra={"plan_path": str(final_path)},
+                extra={
+                    "plan_path": str(final_path),
+                    "step_index": int(ctx.payload.get("step_index") or 0),
+                    "more_steps": bool(payload.get("more_steps")),
+                },
             )
 
         if ctx.lease_token and not ledger.heartbeat(
@@ -278,6 +295,11 @@ class ApplyHandler:
                 "status": "needs_review",
                 "application_id": job_id,
                 "reason": f"{prefix}: {message}",
+                "repair": (
+                    "verify the receipt in the run dir; if the application was filed, "
+                    "complete it with `python3 -m jobscan.agent verify-receipt "
+                    f"{job_id} --evidence <confirmation.json>` instead of requeueing"
+                ),
             }
 
     def _mark_review(

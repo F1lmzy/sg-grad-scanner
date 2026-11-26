@@ -272,24 +272,35 @@ def cmd_enqueue_apply(args) -> int:
             )
         )
         return 0
+    step = max(0, int(getattr(args, "step", 0) or 0))
     conn = ledger.connect(config.db_path)
     ledger.init_schema(conn)
     enqueued = []
     try:
         for row in rows:
-            key = f"apply:{row['id']}"
+            key = f"apply:{row['id']}" if step == 0 else f"apply:{row['id']}:s{step}"
             existing = ledger.get_task_by_key(conn, "apply", key)
             requeue = False
+            turn = int(((existing or {}).get("payload") or {}).get("turn") or 1)
             if existing and existing.get("status") in ledger.TERMINAL_STATUSES:
                 previous = existing.get("result") or {}
                 # A human may have requeued a needs_review row.  Re-run only
                 # that case; failed/blocked tasks stay put for an operator.
                 requeue = previous.get("status") in {"needs_review", "skipped"}
+                if requeue:
+                    # A fresh operator turn gets a fresh durable requestId, so
+                    # the pi-durable conversation cannot return the old answer.
+                    turn += 1
             task = ledger.enqueue(
                 conn,
                 "apply",
                 key,
-                {"application_id": int(row["id"]), "mode": config.apply.mode},
+                {
+                    "application_id": int(row["id"]),
+                    "mode": config.apply.mode,
+                    "step_index": step,
+                    "turn": turn,
+                },
                 priority=int(float(row.get("match_score") or 0) * 100),
                 max_attempts=config.max_attempts,
                 requeue=requeue,
@@ -300,6 +311,27 @@ def cmd_enqueue_apply(args) -> int:
     finally:
         conn.close()
     print(json.dumps({"enqueued": len([item for item in enqueued if item["status"] == "queued"]), "tasks": enqueued}, indent=2))
+    return 0
+
+
+def cmd_verify_receipt(args) -> int:
+    """Complete a crashed submission from recorded evidence, without clicking."""
+    from ..apply import queue as apply_queue
+
+    evidence_path = Path(args.evidence)
+    try:
+        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        print(json.dumps({"ok": False, "error": f"evidence file is unreadable: {error}"}), file=sys.stderr)
+        return 2
+    try:
+        result = apply_queue.confirm_recorded_submission(
+            int(args.id), evidence, db_path=str(_config(args).apply_db)
+        )
+    except ValueError as error:
+        print(json.dumps({"ok": False, "error": str(error)}, indent=2))
+        return 1
+    print(json.dumps({"ok": True, **result}, indent=2))
     return 0
 
 
@@ -323,7 +355,7 @@ def cmd_doctor(args) -> int:
             errors.append("opencode.json is not valid JSON")
     else:
         warnings.append("opencode.json is missing; run `make agent-opencode`")
-    browse_cli = os.environ.get("JOBSCAN_BROWSE_CLI") or "/home/kavin/browse/cli/dist/cli.mjs"
+    browse_cli = str(config.durable.browse_cli)
     checks["browse_cli"] = browse_cli if Path(browse_cli).is_file() else ""
     if not checks["browse_cli"]:
         warnings.append("browse CLI not found; browser tools will be unavailable")
@@ -367,6 +399,31 @@ def cmd_doctor(args) -> int:
     checks["apply_submit"] = config.apply.submit
     if config.apply.submit:
         warnings.append("apply.submit is enabled: the orchestrator may file applications")
+
+    # --- durable runner (pi-durable) -------------------------------------
+    checks["runner"] = config.runner
+    checks["node_bin"] = config.durable.node_bin if binary_available(config.durable.node_bin) else ""
+    if not checks["node_bin"]:
+        errors.append(f"node binary not found: {config.durable.node_bin}")
+    checks["durable_worker"] = (config.durable.package_dir / "worker.mjs").is_file()
+    checks["durable_installed"] = (
+        config.durable.package_dir / "node_modules" / "@earendil-works" / "pi-durable" / "package.json"
+    ).is_file()
+    if not checks["durable_installed"]:
+        warnings.append("pi-durable is not installed; run `make durable-setup`")
+    checks["durable_db_dir"] = config.durable.db_path.parent.is_dir() or config.durable.db_path.parent.parent.is_dir()
+    checks["durable_provider"] = config.durable.provider
+    checks["durable_model"] = config.durable.model
+    if config.runner == "pi-durable":
+        if not checks["durable_worker"] or not checks["durable_installed"]:
+            errors.append("runner=pi-durable but the durable worker is not installed")
+        if not config.durable.provider or not config.durable.model:
+            errors.append("runner=pi-durable requires durable.provider and durable.model")
+    if config.durable.provider == "opencode-go" and not os.environ.get("OPENCODE_API_KEY"):
+        warnings.append(
+            "OPENCODE_API_KEY is not set: the opencode-go provider will refuse model requests. "
+            "Export it in the environment the worker runs from (never in config files)."
+        )
     payload = {
         "ok": not errors,
         "checks": checks,
@@ -459,7 +516,21 @@ def build_parser() -> argparse.ArgumentParser:
     apply_cmd = sub.add_parser("enqueue-apply", help="queue application-preparation tasks")
     apply_cmd.add_argument("--limit", type=int, default=None)
     apply_cmd.add_argument("--id", type=int, default=0)
+    apply_cmd.add_argument(
+        "--step",
+        type=int,
+        default=0,
+        help="portal step to plan (0 = the whole form); steps > 0 use their own dedupe key",
+    )
     apply_cmd.set_defaults(func=cmd_enqueue_apply)
+
+    receipt = sub.add_parser(
+        "verify-receipt",
+        help="record a crashed submission as submitted from its stored, re-validated evidence",
+    )
+    receipt.add_argument("id", type=int)
+    receipt.add_argument("--evidence", required=True, help="path to confirmation.json from the crashed run")
+    receipt.set_defaults(func=cmd_verify_receipt)
 
     doctor = sub.add_parser("doctor", help="check binaries, DBs, prompts and policy")
     doctor.add_argument("--json", action="store_true")
