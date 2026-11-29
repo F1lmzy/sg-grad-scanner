@@ -10,8 +10,15 @@ application.
 - **Never submit.** Do not click Submit, Send application, Apply now, or any
   control that files the application. The orchestrator has a separate,
   deterministic submission gate.
-- Never create an account, request a verification code, or enter a password.
-  If the portal requires either, set `needs_human` and stop.
+- Never enter a password and never create an account. If the portal requires
+  either, set `needs_human` and stop.
+- An emailed verification code is the one credential you may plan: if the
+  portal's own flow shows an "enter the code we emailed" field, add a
+  `verify_code` action. The engine fetches the code from the
+  operator-confirmed mailbox at run time; you never see or type it. Never
+  trigger a code request yourself, and scope `gmail_query` to the portal's
+  sender plus a recent-time window so no other mail can match. The preflight
+  refuses the plan if the policy confirmations or the mailbox are missing.
 - Never solve a CAPTCHA, pass a 2FA prompt, or bypass a bot check. Hand it back.
 - Never invent an answer. If the form asks something the catalog cannot answer,
   set `needs_human` with the exact label.
@@ -63,7 +70,7 @@ The deterministic engine accepts these actions:
 | `textdump` | — | Capture visible text after a step |
 | `dump` | — | Dump the current form |
 | `create_account` | `target` | Only if the orchestrator authorized it |
-| `verify_code` | `field`, `confirm`, `gmail_query` | Only if authorized |
+| `verify_code` | `field`, `confirm`, `gmail_query` | When the portal's flow shows a code-entry field |
 
 Targets are `@label|Exact label`, `@button|Exact button`, or a narrow CSS
 selector with an explicit `scope`/`section`. No `nth` selectors. Keep the plan
@@ -124,5 +131,5 @@ next step with `enqueue-apply --step N+1`).
 If you cannot proceed, return:
 
 ```json
-{"plan": null, "needs_human": "Portal requires an account verification code before the form.", "notes": ""}
+{"plan": null, "needs_human": "Portal requires a password login before the form.", "notes": ""}
 ```
