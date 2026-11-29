@@ -123,6 +123,8 @@ def validate_plan(plan, outdir, submit=False):
         raise ValueError("plan has too many actions")
     submit_clicks = 0
     submit_index = -1
+    first_submit_index = -1
+    code_confirm_submit = False
     approved_uploads = None
     for index, step in enumerate(plan["actions"]):
         if not isinstance(step, dict) or step.get("action") not in ALLOWED_ACTIONS:
@@ -199,6 +201,8 @@ def validate_plan(plan, outdir, submit=False):
                 if step.get("optional"):
                     raise ValueError("a submit click cannot be optional")
                 submit_clicks += 1
+                if first_submit_index < 0:
+                    first_submit_index = index
                 submit_index = index
         if action == "create_account":
             if not re.fullmatch(r"@button\|[A-Za-z0-9 /'&,:.-]{2,120}", target):
@@ -223,6 +227,7 @@ def validate_plan(plan, outdir, submit=False):
             if SUBMIT_LABEL.search(clabel):
                 submit_clicks += 1
                 submit_index = index
+                code_confirm_submit = True
             if not str(step.get("gmail_query") or "").strip() or len(str(step.get("gmail_query"))) > 300:
                 raise ValueError("verify_code requires a bounded gmail_query")
             if not 0 <= int(step.get("max_wait_ms") or 90000) <= 120000:
@@ -232,12 +237,29 @@ def validate_plan(plan, outdir, submit=False):
         if action == "wait" and not 0 <= int(step.get("ms") or 1000) <= 15000:
             raise ValueError("wait exceeds 15 seconds")
 
-    if submit and submit_clicks != 1:
-        raise ValueError("submit plan must contain exactly one explicit submit click")
-    if submit and not any(
-        step.get("action") == "textdump" for step in plan["actions"][submit_index + 1:]
-    ):
-        raise ValueError("submit plan must capture confirmation text after the click")
+    if not submit and code_confirm_submit:
+        raise ValueError(
+            "a preview plan must not carry a submit-labeled verify_code confirm"
+        )
+    if submit:
+        # Greenhouse's human check is a legitimate two-stage shape: the first
+        # submit click reveals a code gate WITHOUT filing, the verify_code
+        # confirm (itself submit-labeled) is the real filing click. Any other
+        # plan files on exactly one submit click.
+        if code_confirm_submit:
+            if submit_clicks != 2:
+                raise ValueError(
+                    "a code-confirm plan must contain exactly two submit clicks: "
+                    "the gate-revealing click and the verify_code confirm"
+                )
+            if first_submit_index >= submit_index:
+                raise ValueError("the gate-revealing click must precede the verify_code step")
+        elif submit_clicks != 1:
+            raise ValueError("submit plan must contain exactly one explicit submit click")
+        if not any(
+            step.get("action") == "textdump" for step in plan["actions"][submit_index + 1:]
+        ):
+            raise ValueError("submit plan must capture confirmation text after the click")
     return plan
 
 

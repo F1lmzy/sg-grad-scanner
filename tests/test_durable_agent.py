@@ -783,6 +783,31 @@ def test_approve_plan_submit_files_through_the_full_gates(tmp_path, monkeypatch)
     assert row["attempts"] == 2  # review claim + operator submit claim
 
 
+def test_append_submit_places_the_gate_click_before_a_code_confirm(tmp_path):
+    """Greenhouse two-stage shape: click reveals the code gate, verify_code
+    confirms the filing. The deterministic click must precede the fetch."""
+    from jobscan.agent.handlers import apply as apply_handler
+
+    plan = {"actions": [
+        {"action": "fill", "target": "@label|First Name", "value": "Kavin"},
+        {"action": "verify_code", "field": "@label|Security code",
+         "confirm": "@button|Submit application",
+         "gmail_query": "newer_than:15m greenhouse"},
+        {"action": "textdump"},
+    ]}
+
+    class Portal:
+        submit_labels = ("Submit application",)
+
+    resolved = apply_handler._append_submit(plan, Portal())
+    kinds = [step["action"] for step in resolved["actions"]]
+    assert kinds == ["fill", "click", "verify_code", "textdump"]
+
+    # Without a code gate the deterministic shape is unchanged.
+    plain = apply_handler._append_submit({"actions": [{"action": "fill", "target": "x", "value": "y"}]}, Portal())
+    assert [step["action"] for step in plain["actions"]] == ["fill", "click", "textdump"]
+
+
 def test_approve_plan_submit_resets_an_exhausted_attempt_budget(tmp_path, monkeypatch):
     from jobscan.agent import approve
 

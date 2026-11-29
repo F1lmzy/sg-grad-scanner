@@ -121,6 +121,55 @@ def test_security_code_actions_are_not_supported(tmp_path):
         raise AssertionError("unsafe poll path was accepted")
 
 
+def test_greenhouse_two_stage_code_plan_validates(tmp_path):
+    """The code-gate shape: gate-revealing click, verify_code confirm, textdump."""
+    outdir = tmp_path / "run" / "artifacts"
+    plan = {"actions": [
+        {"action": "fill", "target": "Email", "value": "a@b.com"},
+        {"action": "click", "target": "@button|Submit application"},
+        {"action": "verify_code", "field": "@label|Security code",
+         "confirm": "@button|Submit application", "gmail_query": "newer_than:15m greenhouse"},
+        {"action": "textdump"},
+    ]}
+    runner.validate_plan(plan, outdir, submit=True)
+
+    # A preview must never carry the filing confirm.
+    try:
+        runner.validate_plan(plan, outdir, submit=False)
+    except ValueError as error:
+        assert "preview" in str(error)
+    else:
+        raise AssertionError("submit-labeled confirm was accepted for a preview")
+
+    # Two submit clicks WITHOUT the verify_code step is a duplicate-filing risk.
+    dup = {"actions": [
+        plan["actions"][0],
+        plan["actions"][1],
+        {"action": "click", "target": "@button|Submit application"},
+        {"action": "textdump"},
+    ]}
+    try:
+        runner.validate_plan(dup, outdir, submit=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("two bare submit clicks were accepted")
+
+    # The gate-revealing click must come BEFORE the verify_code step.
+    reversed_order = {"actions": [
+        plan["actions"][0],
+        plan["actions"][2],
+        plan["actions"][1],
+        {"action": "textdump"},
+    ]}
+    try:
+        runner.validate_plan(reversed_order, outdir, submit=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("confirm before the gate-revealing click was accepted")
+
+
 def test_submit_plan_requires_exactly_one_explicit_submit_click(tmp_path):
     outdir = tmp_path / "run" / "artifacts"
     without_submit = {"actions": [{"action": "fill", "target": "Email", "value": "a@b.com"}]}

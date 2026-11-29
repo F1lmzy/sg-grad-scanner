@@ -636,6 +636,28 @@ try {
         const confirmTxt = String(step.confirm || '').replace(/^@button\|/, '');
         if (!confirmTxt) throw new Error('verification step requires a confirm button');
         const confirmSel = await resolve({ target: String(step.confirm) });
+        // The confirm click is a full click with all the same guards as the
+        // click action: a portal whose code gate ends in a submit-labeled
+        // button (Greenhouse's second "Submit application") must never fire
+        // in a preview run, and must pass the runtime authorization exactly
+        // like the gate-revealing click did.
+        const confirmSemantics = await confirmSel.loc.evaluate(el => ({
+          type: (el.getAttribute('type') || '').toLowerCase(),
+          text: ((el.getAttribute('aria-label') || el.textContent || '')).trim().toLowerCase(),
+        }));
+        const confirmDangerous =
+          confirmSemantics.type === 'submit' ||
+          /^(submit|submit application|send application|apply|apply now)$/.test(confirmSemantics.text);
+        if (confirmDangerous) {
+          if (!doSubmit) {
+            log.push({ skipped_dangerous_click: `verify_code confirm: ${confirmTxt}` });
+            break;
+          }
+          const auth = process.env.JOBFORM_AUTHORIZATION;
+          const queueCli = process.env.JOBFORM_QUEUE_CLI;
+          if (!auth || !queueCli) throw new Error('submission authorization environment missing');
+          execFileSync('python3', [queueCli, 'verify-authorization', auth, url], { stdio: 'ignore' });
+        }
         await confirmSel.loc.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
         await confirmSel.loc.click({ force: true }).catch(async () => { await confirmSel.loc.dispatchEvent('click'); });
         await page.waitForTimeout(2500);
