@@ -74,7 +74,10 @@ short and put dependent steps in order.
 1. Read the job and the form snapshot. Identify every required field.
 2. If the snapshot is missing or stale, call `jobscan_form_dump`.
 3. Map each required field to a `value_from` path or a literal non-personal
-   answer. Use the exact label text from the form.
+   answer. Use the exact label text from the form. Salary: a free-text field
+   takes `policy.salary_expectations`; a REQUIRED numeric field takes
+   `profile.salary.expected_monthly_sgd` (the only number the preflight
+   accepts - never any other number).
 4. For multi-step portals, work step by step. The orchestrator may run you again
    for the next step (`step_index` in the task input says which step this turn
    plans). After every page transition, verify the destination (URL and a

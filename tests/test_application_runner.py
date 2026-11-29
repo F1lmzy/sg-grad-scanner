@@ -1,6 +1,8 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from jobscan.apply import runner
 
 
@@ -152,6 +154,49 @@ def test_click_selector_unions_broad_labels_and_nth_are_rejected(tmp_path):
             pass
         else:
             raise AssertionError("broad or positional selector was accepted")
+
+
+def test_preflight_salary_rule_allows_only_the_stored_number(tmp_path, monkeypatch):
+    """The profile guide promises expected_monthly_sgd is used for required
+    numeric salary fields; the preflight must honour exactly that one number
+    and still reject every other invented figure."""
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps({
+        "full_auto_submit": True,
+        "salary_expectations": "Open",
+    }))
+    profile = tmp_path / "profile.json"
+    profile.write_text(json.dumps({"salary": {"expected_monthly_sgd": 5500}}))
+    monkeypatch.setattr(runner, "POLICY_PATH", policy)
+    monkeypatch.setattr(runner, "PROFILE_PATH", profile)
+    monkeypatch.setattr(runner, "run_dump", lambda *args, **kwargs: {"fields": []})
+
+    def plan_with_salary(value):
+        return {"actions": [
+            {"action": "fill", "target": "@label|Expected Monthly Salary", "value": value},
+        ]}
+
+    job = tmp_path / "job.json"
+    runner._deterministic_preflight(job, plan_with_salary("5500"))   # the stored number
+    runner._deterministic_preflight(job, plan_with_salary("Open"))   # the policy answer
+    runner._deterministic_preflight(job, plan_with_salary(""))       # blank
+    for invented in ("6000", "4500-6000", "negotiable"):
+        with pytest.raises(ValueError):
+            runner._deterministic_preflight(job, plan_with_salary(invented))
+
+
+def test_preflight_salary_rule_fails_closed_without_a_profile(tmp_path, monkeypatch):
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps({"full_auto_submit": True, "salary_expectations": "Open"}))
+    monkeypatch.setattr(runner, "POLICY_PATH", policy)
+    monkeypatch.setattr(runner, "PROFILE_PATH", tmp_path / "missing.json")
+    monkeypatch.setattr(runner, "run_dump", lambda *args, **kwargs: {"fields": []})
+    job = tmp_path / "job.json"
+    plan = {"actions": [
+        {"action": "fill", "target": "@label|Salary", "value": "5500"},
+    ]}
+    with pytest.raises(ValueError):
+        runner._deterministic_preflight(job, plan)
 
 
 def test_greenhouse_submit_is_blocked_without_approved_code_mailbox(tmp_path, monkeypatch):

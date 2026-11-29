@@ -21,6 +21,7 @@ ENGINE_DIR = Path(__file__).resolve().parent / "engine"
 DUMP_ENGINE = ENGINE_DIR / "jobform_dump.mjs"
 FILL_ENGINE = ENGINE_DIR / "jobform_fill.mjs"
 POLICY_PATH = Path("/home/kavin/jobscan/application_policy.json")
+PROFILE_PATH = Path(os.environ.get("JOBSCAN_PROFILE", "/home/kavin/jobscan/application_config.json"))
 GOOGLE_SETUP = Path("/home/kavin/.hermes/skills/productivity/google-workspace/scripts/setup.py")
 GOOGLE_PY = Path("/home/kavin/.hermes/skills/productivity/google-workspace/.venv/bin/python")
 FETCH_CODE = ENGINE_DIR / "fetch_code.py"
@@ -261,6 +262,21 @@ def _gmail_authenticated():
     return auth.returncode == 0 and "AUTHENTICATED" in auth.stdout
 
 
+def _stored_expected_salary():
+    """The single pre-approved monthly salary number, or "" when unset.
+
+    The profile guide promises ``expected_monthly_sgd`` is used for required
+    numeric salary fields; the preflight honours exactly that value and no
+    other, so the agent still cannot invent or negotiate a number.
+    """
+    try:
+        profile = json.loads(PROFILE_PATH.read_text())
+    except (OSError, ValueError):
+        return ""
+    stored = (profile.get("salary") or {}).get("expected_monthly_sgd")
+    return "" if stored is None else str(stored)
+
+
 def _deterministic_preflight(job_file, plan):
     policy = json.loads(POLICY_PATH.read_text())
     if not policy.get("full_auto_submit"):
@@ -274,8 +290,18 @@ def _deterministic_preflight(job_file, plan):
         if re.search(r"sponsor|work eligib|work author", target, re.I):
             if not re.search(r"needs? sponsorship|require sponsorship|^yes$", value, re.I):
                 raise ValueError("work-authorization answer contradicts sponsorship policy")
-        if re.search(r"salary|compensation", target, re.I) and value.casefold() not in {"", "open"}:
-            raise ValueError("salary answer contradicts policy")
+        if re.search(r"salary|compensation", target, re.I):
+            # Never invent numbers: the only salary answers allowed are the
+            # policy's standing answer, blank/open, and the ONE number the
+            # candidate stored (profile salary.expected_monthly_sgd, which the
+            # profile guide promises is used for required numeric fields).
+            allowed = {"", "open"}
+            for extra in (policy.get("salary_expectations"), _stored_expected_salary()):
+                text_value = str(extra or "").strip().casefold()
+                if text_value:
+                    allowed.add(text_value)
+            if value.casefold() not in allowed:
+                raise ValueError("salary answer contradicts policy")
 
     with tempfile.TemporaryDirectory(prefix="application-preflight-") as temporary:
         dump = run_dump(job_file, Path(temporary) / "dump.json")
