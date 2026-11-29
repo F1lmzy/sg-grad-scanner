@@ -135,8 +135,24 @@ const pickWithin = async (scope, step) => {
       if (!l) return null;
     } else if (target.startsWith('@button|')) {
       const label = target.slice(8);
-      const buttons = scope.getByRole('button', { name: label, exact: true });
+      // exact:true name matching is CASE-SENSITIVE: a portal button that
+      // says "Submit application" never matches a plan calling it "Submit
+      // Application", and the submit step died resolving before any click.
+      // Retry the whole-string name case-insensitively; the dangerous-control
+      // guards still judge the RESOLVED element, so this loosens discovery,
+      // never submission semantics.
+      const nameRegex = (text) => {
+        const esc = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp('^\\s*' + esc + '\\s*$', 'i');
+      };
+      let buttons = scope.getByRole('button', { name: label, exact: true });
+      if ((await buttons.count()) === 0) {
+        buttons = scope.getByRole('button', { name: nameRegex(label) });
+      }
       l = (await buttons.count()) > 0 ? buttons : scope.getByRole('link', { name: label, exact: true });
+      if ((await l.count()) === 0) {
+        l = scope.getByRole('link', { name: nameRegex(label) });
+      }
     } else {
       l = scope.locator(target);
     }
