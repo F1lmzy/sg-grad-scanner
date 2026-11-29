@@ -240,6 +240,42 @@ def test_submission_authorization_is_job_bound_and_revoked_by_state_change(tmp_p
         raise AssertionError("authorization remained valid after state change")
 
 
+def test_verify_authorization_works_through_the_engine_launcher(tmp_path):
+    """The fill engine invokes the CLI as a bare script, from its own process.
+
+    `python3 queue.py ...` puts jobscan/apply/ on sys.path and dies on the
+    repo-root imports; the engine's submit guard then failed every real
+    submission before any click. The launcher must work from any CWD.
+    """
+    import subprocess
+    import sys
+
+    db = tmp_path / "queue.sqlite3"
+    auth = tmp_path / "private-run" / "submit-auth.json"
+    aq.enqueue_jobs([_job()], db_path=db, validate_url=_public, now=NOW)
+    claimed = aq.claim_next(db_path=db, now=NOW)
+    aq.write_submission_authorization(
+        claimed["id"], claimed["claim_token"], auth, db_path=db, now=NOW
+    )
+    launcher = Path(aq.__file__).resolve().parent / "queue_cli.py"
+
+    good = subprocess.run(
+        [sys.executable, str(launcher), "verify-authorization", str(auth), claimed["url"]],
+        capture_output=True, text=True, timeout=60, cwd=tmp_path, check=False,
+    )
+    assert good.returncode == 0, good.stderr
+
+    aq.mark_needs_review(
+        claimed["id"], claimed["claim_token"], "stale now", db_path=db, now=NOW
+    )
+    bad = subprocess.run(
+        [sys.executable, str(launcher), "verify-authorization", str(auth), claimed["url"]],
+        capture_output=True, text=True, timeout=60, cwd=tmp_path, check=False,
+    )
+    assert bad.returncode != 0
+    assert "stale or belongs to another job" in (bad.stderr + bad.stdout)
+
+
 def test_submission_confirmation_must_be_structured_and_role_bound(tmp_path):
     db = tmp_path / "queue.sqlite3"
     aq.enqueue_jobs([_job()], db_path=db, validate_url=_public, now=NOW)

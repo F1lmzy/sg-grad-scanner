@@ -437,7 +437,10 @@ def run_fill(job_file, plan_file, outdir, submit=False, timeout=180, authorizati
     if submit:
         environment = {
             "JOBFORM_AUTHORIZATION": str(Path(authorization).resolve()),
-            "JOBFORM_QUEUE_CLI": str(Path(application_queue.__file__).resolve()),
+            # Script-mode launcher, not queue.py itself: the engine runs
+            # `python3 <this> verify-authorization ...` and plain script mode
+            # cannot import queue.py's repo-root dependencies.
+            "JOBFORM_QUEUE_CLI": str(Path(__file__).resolve().parent / "queue_cli.py"),
         }
     environment["JOBFORM_CODE_FETCH"] = f"{GOOGLE_PY} {FETCH_CODE}"
     if os.environ.get("JOBFORM_STORAGE"):
