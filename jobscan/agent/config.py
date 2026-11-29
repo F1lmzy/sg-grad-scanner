@@ -352,3 +352,34 @@ def _load_policy(path: Path) -> dict[str, Any]:
     except (OSError, ValueError):
         return {}
     return payload if isinstance(payload, dict) else {}
+
+
+def apply_env_file(path: str | Path | None = None) -> list[str]:
+    """Load ``KEY=VALUE`` lines from the repo's ``.env`` into ``os.environ``.
+
+    Only keys that are not already set are applied: a real environment always
+    wins over the file.  Returns the names of the applied keys only - values
+    never enter logs, results, or return values.  Secrets stay in the
+    environment; the file is a convenience for shells and cron wrappers that
+    do not export variables.
+    """
+    target = Path(path or (ROOT / ".env")).expanduser()
+    if not target.is_file():
+        return []
+    try:
+        lines = target.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    applied: list[str] = []
+    for line in lines:
+        text = line.strip()
+        if not text or text.startswith("#") or "=" not in text:
+            continue
+        key, _, raw = text.partition("=")
+        key = key.strip()
+        value = raw.strip().strip('"').strip("'")
+        if not key or key in os.environ:
+            continue
+        os.environ[key] = value
+        applied.append(key)
+    return applied

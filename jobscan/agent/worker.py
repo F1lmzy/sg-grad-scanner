@@ -277,6 +277,9 @@ def run_task(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .config import apply_env_file
+
+    apply_env_file()
     parser = argparse.ArgumentParser(description="run one agent task")
     parser.add_argument("--task-id", type=int, required=True)
     parser.add_argument(

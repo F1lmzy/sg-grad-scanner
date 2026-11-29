@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from . import ledger
-from .config import ROOT, AgentConfig, ConfigError, load_config
+from .config import ROOT, AgentConfig, ConfigError, apply_env_file, load_config
 from .handlers.search import _pending_leads
 from .opencode import binary_available
 from .supervisor import status as supervisor_status
@@ -402,6 +402,12 @@ def cmd_doctor(args) -> int:
 
     # --- durable runner (pi-durable) -------------------------------------
     checks["runner"] = config.runner
+    # main() applies .env before any command; report the file's presence and
+    # which known secret names are actually in the environment (names only).
+    checks["env_file"] = (ROOT / ".env").is_file()
+    checks["env_keys_present"] = [
+        name for name in ("OPENCODE_API_KEY",) if name in os.environ
+    ]
     checks["node_bin"] = config.durable.node_bin if binary_available(config.durable.node_bin) else ""
     if not checks["node_bin"]:
         errors.append(f"node binary not found: {config.durable.node_bin}")
@@ -546,6 +552,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # The repo's .env (if present) seeds the environment before any command
+    # runs; exported variables always win over the file.
+    apply_env_file()
     parser = build_parser()
     args = parser.parse_args(argv)
     if getattr(args, "limit", None) is None and args.command == "enqueue-apply":

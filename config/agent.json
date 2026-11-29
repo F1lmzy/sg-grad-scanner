@@ -60,7 +60,7 @@
     "package_dir": "jobscan/agent/durable",
     "node_bin": "node",
     "provider": "opencode-go",
-    "model": "claude-haiku-5-5",
+    "model": "deepseek-v4.1-flash",
     "tool_timeout_seconds": 150,
     "browse_cli": "/home/kavin/browse/cli/dist/cli.mjs",
     "browse_enabled": true,

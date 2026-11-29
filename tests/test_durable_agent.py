@@ -163,6 +163,44 @@ def test_public_config_carries_no_secrets_only_names():
 
 
 # --------------------------------------------------------------------------
+# Env file loading (secrets stay in the environment, never in config files)
+# --------------------------------------------------------------------------
+
+
+def test_env_file_applies_new_keys_and_never_overrides(tmp_path, monkeypatch):
+    from jobscan.agent.config import apply_env_file
+
+    env_path = tmp_path / ".env"
+    env_path.write_text(
+        "# a comment\n"
+        "JOBSCAN_TEST_NEW_KEY=from-file\n"
+        'JOBSCAN_TEST_QUOTED="quoted value"\n'
+        "JOBSCAN_TEST_EXISTING=from-file\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("JOBSCAN_TEST_EXISTING", "from-environment")
+    try:
+        applied = apply_env_file(env_path)
+        assert "JOBSCAN_TEST_NEW_KEY" in applied
+        assert os.environ["JOBSCAN_TEST_NEW_KEY"] == "from-file"
+        assert os.environ["JOBSCAN_TEST_QUOTED"] == "quoted value"
+        # A real environment always wins over the file.
+        assert os.environ["JOBSCAN_TEST_EXISTING"] == "from-environment"
+        assert "JOBSCAN_TEST_EXISTING" not in applied
+        # Only key names are returned, never values.
+        assert "from-file" not in json.dumps(applied)
+    finally:
+        for key in ("JOBSCAN_TEST_NEW_KEY", "JOBSCAN_TEST_QUOTED"):
+            monkeypatch.delenv(key, raising=False)
+
+
+def test_env_file_is_optional_and_unreadable_paths_are_silent(tmp_path):
+    from jobscan.agent.config import apply_env_file
+
+    assert apply_env_file(tmp_path / "missing.env") == []
+
+
+# --------------------------------------------------------------------------
 # Durable adapter
 # --------------------------------------------------------------------------
 

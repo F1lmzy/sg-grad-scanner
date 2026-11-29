@@ -19,6 +19,9 @@ attic/
 /tmp/
 run.log
 
+# Secrets live in the environment; .env is a local convenience only.
+.env
+
 # --- Legacy scratch data dumps (not source) ---
 *.html
 *.json
