@@ -564,7 +564,10 @@ try {
         await loc.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
         await loc.click({ force: true }).catch(async () => { await loc.dispatchEvent('click'); });
         if (dangerous) clickedSubmit = true;
-        await page.waitForTimeout(1500);
+        // The dangerous click is the one real submission: it POSTs and swaps
+        // the form region for a confirmation, which the following textdump step
+        // must actually see.
+        await page.waitForTimeout(dangerous ? 3000 : 1500);
         break;
       }
 
@@ -627,8 +630,12 @@ try {
 
       case 'textdump': {
         // Confirmation evidence is main-frame-only; cross-origin frame text is never trusted.
+        // Greenhouse renders the post-submit confirmation where the form was -
+        // BELOW the job description, which alone runs ~6.7k chars. The old
+        // 1200-char clip ended inside the JD and the receipt gate could never
+        // see the confirmation; 12000 covers the full page plus the swap.
         const btxt = ((await page.locator('body').innerText().catch(() => '')) || '').trim();
-        console.log(JSON.stringify({ event: 'text_after_submit', url: page.url(), text: btxt.replace(/\n+/g, ' | ').slice(0, 1200) }));
+        console.log(JSON.stringify({ event: 'text_after_submit', url: page.url(), text: btxt.replace(/\n+/g, ' | ').slice(0, 12000) }));
         break;
       }
 

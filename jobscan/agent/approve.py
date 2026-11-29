@@ -184,6 +184,23 @@ def execute_approved_plan(
         # The operator approval supersedes the review hold on this row only.
         apply_queue.requeue_review(application_id, db_path=str(config.apply_db))
 
+    # The claim attempt cap exists so the AUTO worker stops and defers to a
+    # human.  This explicit operator submission IS that human decision, so a
+    # row that merely exhausted its claim budget gets a fresh one under audit.
+    # A row that crossed the submission boundary never reaches this point: it
+    # is refused above with a verify-receipt instruction.
+    budget_reset = False
+    if (
+        int(job.get("attempts") or 0) >= apply_queue.MAX_ATTEMPTS
+        and str(job.get("status")) in ("pending", "retry")
+    ):
+        apply_queue.reset_attempt_budget(
+            application_id,
+            reason="operator approve-plan submission",
+            db_path=str(config.apply_db),
+        )
+        budget_reset = True
+
     result = claim_and_execute_submission(
         config=config,
         job_id=application_id,
@@ -202,6 +219,7 @@ def execute_approved_plan(
             "plan_path": str(selected),
             "plan_sha256": plan_digest,
             "submit": True,
+            "attempt_budget_reset": budget_reset,
             "result": str(result.get("status")),
         },
         outdir / "plan.approved.json",

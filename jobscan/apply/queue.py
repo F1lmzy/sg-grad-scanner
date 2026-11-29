@@ -692,6 +692,35 @@ def requeue_review(job_id, verified_no_submission=False, db_path=None, now=None)
         connection.close()
 
 
+def reset_attempt_budget(job_id, reason, db_path=None, now=None):
+    """Operator escalation for the claim attempt cap.
+
+    The cap exists so the auto worker stops and waits for a human decision.
+    An explicit operator-approved submission of this exact row IS that
+    decision, so the claim budget resets under the caller's audit.  The auto
+    worker never calls this.  A row that crossed the submission boundary is
+    refused here: it must go through receipt verification instead.
+    """
+    reason = str(reason or "").strip()
+    if not reason:
+        raise ValueError("reset reason is required")
+    connection = _connect(db_path)
+    try:
+        cursor = connection.execute(
+            """UPDATE applications
+               SET attempts=0, last_error=NULL, updated_at=?
+               WHERE id=? AND status IN ('pending','retry')
+                 AND submission_started_at IS NULL""",
+            (_iso(now), int(job_id)),
+        )
+        if cursor.rowcount != 1:
+            connection.rollback()
+            raise ValueError("job is not in a state that allows a budget reset")
+        connection.commit()
+    finally:
+        connection.close()
+
+
 def requeue_blocked(job_id, db_path=None, now=None):
     connection = _connect(db_path)
     try:

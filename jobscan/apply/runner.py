@@ -362,7 +362,13 @@ def build_confirmation_evidence(job_file, output_file):
     if not re.search(
         r"thank you.{0,100}application|(?:we have )?received your application|"
         r"your application (?:has been|was|is) (?:received|submitted)|"
-        r"application successfully submitted",
+        r"application successfully submitted|"
+        # Added for Greenhouse boards, whose confirmation copy is
+        # "Thanks for your application" / "Thank you for your interest";
+        # each phrase was verified absent from this portal's pre-submit
+        # page text, so a failed click cannot match them here.
+        r"thanks? for your application|thank you for your interest|"
+        r"successfully applied|your application is complete",
         confirmation_text, re.I,
     ):
         raise ValueError("runner output lacks explicit confirmation text")

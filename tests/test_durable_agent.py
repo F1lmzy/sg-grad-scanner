@@ -783,6 +783,42 @@ def test_approve_plan_submit_files_through_the_full_gates(tmp_path, monkeypatch)
     assert row["attempts"] == 2  # review claim + operator submit claim
 
 
+def test_approve_plan_submit_resets_an_exhausted_attempt_budget(tmp_path, monkeypatch):
+    from jobscan.agent import approve
+
+    config = _config(tmp_path)
+    job = _apply_job(config)
+    # Three review claims exhausted the auto attempt cap.  The operator's
+    # explicit submission is the human decision that cap defers to, so the
+    # budget resets under audit instead of the claim being refused.
+    for round_no in range(3):
+        claimed = apply_queue.claim_next(db_path=str(config.apply_db))
+        assert claimed["id"] == job["id"]
+        apply_queue.mark_needs_review(
+            job["id"], claimed["claim_token"], f"review round {round_no}",
+            db_path=str(config.apply_db),
+        )
+        apply_queue.requeue_review(job["id"], db_path=str(config.apply_db))
+    row = apply_queue.get_job(job["id"], db_path=str(config.apply_db))
+    assert row["attempts"] == 3
+    assert row["status"] == "pending"
+
+    plan_path = _reviewed_plan(tmp_path)
+    captured = _fake_engine(monkeypatch)
+
+    result = approve.execute_approved_plan(
+        config, job["id"], plan_path=str(plan_path), submit=True
+    )
+    assert result["ok"] is True, result
+    assert result["status"] == "submitted"
+    assert captured["job_id"] == job["id"]
+    row = apply_queue.get_job(job["id"], db_path=str(config.apply_db))
+    assert row["submission_started_at"] is not None
+    # 3 -> reset to 0 -> the operator claim itself: the row's own history
+    # proves the budget fired instead of the claim being refused.
+    assert row["attempts"] == 1
+
+
 def test_approve_plan_submit_refuses_a_previously_crossed_boundary(tmp_path, monkeypatch):
     from jobscan.agent import approve
 
