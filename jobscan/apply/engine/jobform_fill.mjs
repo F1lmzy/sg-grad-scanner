@@ -384,6 +384,28 @@ try {
         const value = String(step.value ?? '').trim();
         if (!value) throw new Error('pick_option requires a value');
         const ctrl = await resolveWithRetry(step);
+        // react-select (Greenhouse/Remix and similar): the control is a
+        // .select__input combobox whose selected value renders as a
+        // [class*=single-value] element in the same container. Workday-shaped
+        // verification (promptSelectionLabel) reads nothing here, which used to
+        // trigger a retry that reopened and re-typed menus, leaving them open
+        // for every later step to read as the wrong dropdown.
+        const reactSelect = /select__input/.test(await ctrl.loc.getAttribute('class').catch(() => '') || '');
+        const reactSelected = () => ctrl.loc.evaluate((el) => {
+          // react-select DOM: .select__control > .select__value-container >
+          // (.select__single-value, .select__input-container > input). The
+          // selected label is the single-value element, a SIBLING of the
+          // input's own wrapper - climb to the value container first.
+          let root =
+            el.closest('[class*=value-container]') ||
+            el.closest('[class*=control]') ||
+            el.closest('[class*=container]');
+          if (!root || !root.querySelector('[class*=single-value]')) {
+            root = root && root.parentElement;
+          }
+          const single = root && root.querySelector('[class*=single-value]');
+          return single ? (single.textContent || '').trim().replace(/\s+/g, ' ') : '';
+        }).catch(() => '');
         await ctrl.loc.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
         const openList = async () => {
           await ctrl.loc.click({ force: true }).catch(async () => { await ctrl.loc.dispatchEvent('click'); });
@@ -474,6 +496,16 @@ try {
         const isSelected = (state) => /[1-9]\d*\s+items?\s+selected/i.test(state) || /[1-9]\d*\s+selected/i.test(state);
         let state = await selectionState();
         let verified = isSelected(state);
+        let settled = '';
+        const valueNorm = value.replace(/\s+/g, ' ').trim().toLowerCase();
+        if (reactSelect) {
+          settled = await reactSelected();
+          // The list option can carry more than the plan value (a country list
+          // shows "Singapore +65"), so a selection that starts with the
+          // requested value is the verified truth the control displays.
+          verified = settled !== '' && settled.toLowerCase().startsWith(valueNorm);
+          state = settled ? 'single-value: ' + settled : '';
+        }
         if (!verified) {
           await ctrl.loc.click({ force: true }).catch(() => {});
           await page.waitForTimeout(400);
@@ -483,14 +515,28 @@ try {
           // the panel happens to highlight.
           if (await pickFrom(exact)) {
             await page.waitForTimeout(900);
-            state = await selectionState();
-            verified = isSelected(state);
-            strategy += verified ? '+matched-retry' : '+matched-retry-unverified';
+            if (reactSelect) {
+              settled = await reactSelected();
+              verified = settled !== '' && settled.toLowerCase().startsWith(valueNorm);
+              if (settled) state = 'single-value: ' + settled;
+              strategy += verified ? '+matched-retry' : '+matched-retry-unverified';
+            } else {
+              state = await selectionState();
+              verified = isSelected(state);
+              strategy += verified ? '+matched-retry' : '+matched-retry-unverified';
+            }
           } else {
             strategy += '+no-match';
           }
         }
-        const settled = await ctrl.loc.inputValue().catch(() => '');
+        if (!settled) settled = await ctrl.loc.inputValue().catch(() => '');
+        // Leave no menu open behind this step: react-select keeps the last
+        // menu mounted while it is open, and a stale menu is exactly what later
+        // steps would read as their own option list.
+        if (reactSelect) {
+          await page.keyboard.press('Escape').catch(() => {});
+          await page.waitForTimeout(250);
+        }
         log.push({ pick_option: value, picked, verified, strategy, typed: typed !== '', settled_value: settled, selection_state: state, options_seen: seenTexts });
         break;
       }
