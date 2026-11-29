@@ -592,7 +592,7 @@ try {
         if (!/create account|sign up|register|sign in/i.test(ctxt)) {
           throw new Error('create_account target is not an account-creation control');
         }
-        const csel = await resolve(step);
+        const csel = await resolveWithRetry(step);
         await csel.loc.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
         await csel.loc.click({ force: true }).catch(async () => { await csel.loc.dispatchEvent('click'); });
         await page.waitForTimeout(step.wait_ms || 2500);
