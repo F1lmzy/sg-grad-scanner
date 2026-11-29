@@ -265,6 +265,15 @@ false`. Auto submission requires both `mode = "auto"` and `submit = true`, and
 `load_config` refuses `submit = true` unless `application_policy.json` has
 `full_auto_submit: true`.
 
+Between review and full auto sits the per-application operator gate,
+`python3 -m jobscan.agent approve-plan <id> [--submit]`: a fill preview of the
+reviewed plan by default, and with `--submit` the exact deterministic submit
+path the auto handler uses (the sequence is one shared function,
+`claim_and_execute_submission`, so the two cannot drift). The plan is
+submit-stripped on load, the code appends the single submit click, and the
+approval is audited with the plan's SHA-256. A previously-crossed boundary
+refuses and points at `verify-receipt`.
+
 ## 9. Cron and scheduling
 
 Keep the existing three jobs. Add one agent tick:

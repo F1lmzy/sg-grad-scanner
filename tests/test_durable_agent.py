@@ -668,6 +668,211 @@ def test_verify_receipt_cli_completes_from_stored_evidence(tmp_path, monkeypatch
 
 
 # --------------------------------------------------------------------------
+# approve-plan (assisted mode)
+# --------------------------------------------------------------------------
+
+
+def _reviewed_plan(tmp_path: Path, actions=None) -> Path:
+    plan = {
+        "actions": actions
+        or [
+            {"action": "fill", "target": "@label|Email", "value": "srirajkavin@u.nus.edu"},
+            {"action": "textdump"},
+        ]
+    }
+    path = tmp_path / "plan.final.json"
+    path.write_text(json.dumps(plan), encoding="utf-8")
+    return path
+
+
+def _fake_engine(monkeypatch, *, submit_capture=None):
+    if submit_capture is None:
+        submit_capture = []
+    from jobscan.apply import queue as apply_queue
+    from jobscan.apply import runner as apply_runner
+
+    monkeypatch.setattr(apply_runner, "_deterministic_preflight", lambda job_file, plan: {})
+    monkeypatch.setattr(
+        apply_runner,
+        "run_fill",
+        lambda job_file, plan_file, outdir, submit=False, timeout=180, authorization=None: (
+            submit_capture.append(submit),
+            '{"status":"done","submitted":true,"final_url":"https://boards.greenhouse.io/acme/jobs/1","log":[]}',
+        )[1],
+    )
+    monkeypatch.setattr(
+        apply_runner,
+        "build_confirmation_evidence",
+        lambda job_file, output_file: {
+            "kind": "confirmation_page",
+            "job_id": "acme-1",
+            "final_url": "https://boards.greenhouse.io/acme/jobs/1",
+            "confirmation_text": "Thank you, your application was received",
+            "artifact_path": "/nonexistent/final.png",
+            "artifact_sha256": "0" * 64,
+        },
+    )
+    captured = {}
+    monkeypatch.setattr(
+        apply_queue,
+        "mark_submitted",
+        lambda job_id, token, evidence, **kwargs: captured.update(
+            {"job_id": job_id, "token": token, "evidence": evidence}
+        ),
+    )
+    return captured
+
+
+def test_approve_plan_dry_fill_is_a_preview_and_touches_no_queue_state(tmp_path, monkeypatch):
+    from jobscan.agent import approve
+
+    config = _config(tmp_path)
+    job = _apply_job(config)
+    plan_path = _reviewed_plan(tmp_path)
+    submit_seen = []
+    _fake_engine(monkeypatch, submit_capture=submit_seen)
+
+    result = approve.execute_approved_plan(config, job["id"], plan_path=str(plan_path))
+    assert result["ok"] is True, result
+    assert result["status"] == "filled_preview"
+    assert submit_seen == [False]
+    row = apply_queue.get_job(job["id"], db_path=str(config.apply_db))
+    assert row["status"] == "pending"  # untouched by the preview
+    outdir = Path(result["outdir"])
+    assert (outdir / "plan.approved.json").is_file()
+    assert (outdir / "engine-output.jsonl").is_file()
+    conn = ledger.connect(config.db_path)
+    try:
+        rows = conn.execute(
+            "SELECT kind FROM events WHERE kind='operator.approve_plan'"
+        ).fetchall()
+        assert rows, "audit event missing"
+    finally:
+        conn.close()
+
+
+def test_approve_plan_submit_files_through_the_full_gates(tmp_path, monkeypatch):
+    from jobscan.agent import approve
+
+    config = _config(tmp_path)
+    job = _apply_job(config)
+    # Simulate the reviewed state: claimed, then handed back for review.
+    claimed = apply_queue.claim_next(db_path=str(config.apply_db))
+    assert claimed["id"] == job["id"]
+    apply_queue.mark_needs_review(
+        job["id"], claimed["claim_token"], "agent plan prepared for review",
+        db_path=str(config.apply_db),
+    )
+    plan_path = _reviewed_plan(tmp_path)
+    captured = _fake_engine(monkeypatch)
+
+    result = approve.execute_approved_plan(
+        config, job["id"], plan_path=str(plan_path), submit=True
+    )
+    assert result["ok"] is True, result
+    assert result["status"] == "submitted"
+    assert captured["job_id"] == job["id"]
+    assert captured["token"]
+    approved = json.loads((Path(result["outdir"]) / "plan.approved.json").read_text())
+    assert [step["action"] for step in approved["actions"]][-2:] == ["click", "textdump"]
+    row = apply_queue.get_job(job["id"], db_path=str(config.apply_db))
+    # mark_submitted is mocked above, so the row rests at the real boundary the
+    # authorization step set; the claimed->submitted transition itself is
+    # covered by the queue suite against the real mark_submitted.
+    assert row["submission_started_at"] is not None
+    assert row["attempts"] == 2  # review claim + operator submit claim
+
+
+def test_approve_plan_submit_refuses_a_previously_crossed_boundary(tmp_path, monkeypatch):
+    from jobscan.agent import approve
+
+    config = _config(tmp_path)
+    job = _apply_job(config)
+    claimed = apply_queue.claim_next(db_path=str(config.apply_db))
+    apply_queue.mark_submitting(job["id"], claimed["claim_token"], db_path=str(config.apply_db))
+    apply_queue.mark_needs_review(
+        job["id"], claimed["claim_token"], "submit outcome uncertain",
+        db_path=str(config.apply_db),
+    )
+    _fake_engine(monkeypatch)
+    plan_path = _reviewed_plan(tmp_path)
+
+    result = approve.execute_approved_plan(
+        config, job["id"], plan_path=str(plan_path), submit=True
+    )
+    assert result["ok"] is False
+    assert "verify the receipt" in result["error"]
+    row = apply_queue.get_job(job["id"], db_path=str(config.apply_db))
+    assert row["attempts"] == 1  # no new claim
+
+
+def test_approve_plan_strips_smuggled_submit_actions(tmp_path, monkeypatch):
+    from jobscan.agent import approve
+
+    config = _config(tmp_path)
+    job = _apply_job(config)
+    plan_path = _reviewed_plan(
+        tmp_path,
+        actions=[
+            {"action": "fill", "target": "@label|Email", "value": "srirajkavin@u.nus.edu"},
+            {"action": "click", "target": "@button|Submit application"},
+            {"action": "textdump"},
+        ],
+    )
+    submit_seen = []
+    _fake_engine(monkeypatch, submit_capture=submit_seen)
+
+    result = approve.execute_approved_plan(config, job["id"], plan_path=str(plan_path))
+    assert result["ok"] is True
+    approved = json.loads((Path(result["outdir"]) / "plan.approved.json").read_text())
+    assert not any(
+        step.get("action") == "click" and "Submit" in str(step.get("target"))
+        for step in approved["actions"]
+    )
+
+
+def test_approve_plan_rejects_missing_or_invalid_plans(tmp_path, monkeypatch):
+    from jobscan.agent import approve
+
+    config = _config(tmp_path)
+    job = _apply_job(config)
+    _fake_engine(monkeypatch)
+
+    no_plan = approve.execute_approved_plan(config, job["id"])
+    assert no_plan["ok"] is False and "no reviewed plan" in no_plan["error"]
+
+    missing = approve.execute_approved_plan(config, job["id"], plan_path=str(tmp_path / "nope.json"))
+    assert missing["ok"] is False and "not found" in missing["error"]
+
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    invalid = approve.execute_approved_plan(config, job["id"], plan_path=str(bad))
+    assert invalid["ok"] is False and "not valid JSON" in invalid["error"]
+
+
+def test_approve_plan_cli_dry_run_end_to_end(tmp_path, monkeypatch, capsys):
+    config = _config(tmp_path)
+    job = _apply_job(config)
+    plan_path = _reviewed_plan(tmp_path)
+    submit_seen = []
+    _fake_engine(monkeypatch, submit_capture=submit_seen)
+
+    # The ad-hoc CLI run loads the repo's default agent config, whose apply db
+    # is the same file this test enqueued the job into.
+    exit_code = agent_cli.main(
+        [
+            "approve-plan",
+            str(job["id"]),
+            "--plan",
+            str(plan_path),
+        ]
+    )
+    assert exit_code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is True
+
+
+# --------------------------------------------------------------------------
 # Step/turn enqueue semantics
 # --------------------------------------------------------------------------
 

@@ -239,68 +239,19 @@ class ApplyHandler:
             return {"status": "lease_lost", "reason": "task lease expired before submission"}
 
         job_id = int(ctx.payload.get("application_id") or 0)
-        job = apply_queue.claim_job(job_id, db_path=str(ctx.config.apply_db))
-        if job is None:
-            return {"status": "skipped", "reason": "application is no longer claimable"}
-        token = str(job.get("claim_token") or "")
-        job_file = _write_job_file(ctx.run_dir, job)
-        boundary_crossed = False
-        try:
-            # A plan that passed syntax validation still has to survive the
-            # origin, upload, email, sponsorship and required-field checks.
-            apply_runner._deterministic_preflight(job_file, resolved)
-            engine_dir = Path(tempfile.mkdtemp(prefix="sg-grad-scanner-agent-"))
-            engine_job = _write_job_file(engine_dir, job)
-            engine_plan = engine_dir / "plan.json"
-            engine_plan.write_text(json.dumps(resolved, indent=2, sort_keys=True), encoding="utf-8")
-            authorization = engine_dir / "authorization.json"
-            apply_queue.write_submission_authorization(
-                job_id, token, authorization, db_path=str(ctx.config.apply_db)
-            )
-            boundary_crossed = True
-            output = apply_runner.run_fill(
-                engine_job,
-                engine_plan,
-                engine_dir,
-                submit=True,
-                timeout=min(900, ctx.config.timeout_seconds),
-                authorization=str(authorization),
-            )
-            output_path = engine_dir / "engine-output.jsonl"
-            output_path.write_text(output, encoding="utf-8")
-            evidence = apply_runner.build_confirmation_evidence(engine_job, output_path)
-            evidence_path = ctx.write_json("confirmation.json", evidence)
+        result = claim_and_execute_submission(
+            config=ctx.config,
+            job_id=job_id,
+            plan=resolved,
+            timeout=min(900, ctx.config.timeout_seconds),
+            log=ctx.log,
+        )
+        if isinstance(result.get("evidence"), dict):
+            evidence_path = ctx.write_json("confirmation.json", result["evidence"])
             ctx.artifact(evidence_path, "confirmation")
-            apply_queue.mark_submitted(
-                job_id, token, evidence, db_path=str(ctx.config.apply_db)
-            )
-            ctx.log("apply.submitted", {"application_id": job_id})
-            return {
-                "status": "submitted",
-                "application_id": job_id,
-                "confirmation": evidence.get("confirmation_text", "")[:300],
-            }
-        except Exception as error:  # noqa: BLE001 - the durable boundary decides what is safe
-            message = f"{type(error).__name__}: {error}"[:1500]
-            prefix = "submit outcome uncertain" if boundary_crossed else "auto submit blocked"
-            try:
-                apply_queue.mark_needs_review(
-                    job_id, token, f"{prefix}: {message}",
-                    db_path=str(ctx.config.apply_db),
-                )
-            except ValueError:
-                pass
-            ctx.log("apply.submit_uncertain", {"application_id": job_id, "error": message})
-            return {
-                "status": "needs_review",
-                "application_id": job_id,
-                "reason": f"{prefix}: {message}",
-                "repair": (
-                    "verify the receipt in the run dir; if the application was filed, "
-                    "complete it with `python3 -m jobscan.agent verify-receipt "
-                    f"{job_id} --evidence <confirmation.json>` instead of requeueing"
-                ),
-            }
+        return result
+
+
 
     def _mark_review(
         self,
@@ -331,6 +282,86 @@ class ApplyHandler:
             **(extra or {}),
         }
 
+
+def claim_and_execute_submission(
+    *,
+    config: Any,
+    job_id: int,
+    plan: dict[str, Any],
+    timeout: int = 900,
+    log: Any = None,
+) -> dict[str, Any]:
+    """Claim the queued row and execute the deterministic submit path.
+
+    Shared by the auto handler and the operator ``approve-plan`` command so the
+    two can never drift.  ``plan`` must be value-resolved, stripped of submit
+    actions, and end with exactly the one deterministic submit click + textdump
+    that the caller appended; ``validate_plan(submit=True)`` must already have
+    passed.  Every queue write is fenced by the claim token.  A failure before
+    the boundary leaves the row claimable; a failure after it sets
+    ``needs_review`` with the receipt-repair hint - never an automatic retry.
+    """
+    job = apply_queue.claim_job(job_id, db_path=str(config.apply_db))
+    if job is None:
+        return {"status": "skipped", "reason": "application is no longer claimable"}
+    token = str(job.get("claim_token") or "")
+    boundary_crossed = False
+    engine_dir = Path(tempfile.mkdtemp(prefix="sg-grad-scanner-agent-"))
+    try:
+        engine_job = _write_job_file(engine_dir, job)
+        engine_plan = engine_dir / "plan.json"
+        engine_plan.write_text(json.dumps(plan, indent=2, sort_keys=True), encoding="utf-8")
+        # A plan that passed syntax validation still has to survive the
+        # origin, upload, email, sponsorship and required-field checks.
+        apply_runner._deterministic_preflight(engine_job, plan)
+        authorization = engine_dir / "authorization.json"
+        apply_queue.write_submission_authorization(
+            job_id, token, authorization, db_path=str(config.apply_db)
+        )
+        boundary_crossed = True
+        output = apply_runner.run_fill(
+            engine_job,
+            engine_plan,
+            engine_dir,
+            submit=True,
+            timeout=timeout,
+            authorization=str(authorization),
+        )
+        output_path = engine_dir / "engine-output.jsonl"
+        output_path.write_text(output, encoding="utf-8")
+        evidence = apply_runner.build_confirmation_evidence(engine_job, output_path)
+        apply_queue.mark_submitted(job_id, token, evidence, db_path=str(config.apply_db))
+        if log:
+            log("apply.submitted", {"application_id": job_id})
+        return {
+            "status": "submitted",
+            "application_id": job_id,
+            "confirmation": evidence.get("confirmation_text", "")[:300],
+            "evidence": evidence,
+            "engine_dir": str(engine_dir),
+        }
+    except Exception as error:  # noqa: BLE001 - the durable boundary decides what is safe
+        message = f"{type(error).__name__}: {error}"[:1500]
+        prefix = "submit outcome uncertain" if boundary_crossed else "submission blocked"
+        try:
+            apply_queue.mark_needs_review(
+                job_id, token, f"{prefix}: {message}",
+                db_path=str(config.apply_db),
+            )
+        except ValueError:
+            pass
+        if log:
+            log("apply.submit_uncertain", {"application_id": job_id, "error": message})
+        return {
+            "status": "needs_review",
+            "application_id": job_id,
+            "reason": f"{prefix}: {message}",
+            "repair": (
+                "verify the receipt in the run dir; if the application was filed, "
+                "complete it with `python3 -m jobscan.agent verify-receipt "
+                f"{job_id} --evidence <confirmation.json>` instead of requeueing"
+            ),
+        }
 
 def _without_submit_actions(plan: dict[str, Any]) -> dict[str, Any]:
     """Drop the model's final submit click but keep navigation clicks.

@@ -308,6 +308,33 @@ The worker is detached from cron, so a 15-minute application survives a
 1-minute tick. A lost lease during an irreversible step becomes `blocked`, never
 an automatic retry.
 
+**Assisted mode - `approve-plan`.** A reviewed plan can be executed per
+application instead of flipping the global auto flag:
+
+```bash
+python3 -m jobscan.agent approve-plan 2            # fill preview: the engine
+                                                   # runs the reviewed plan in a
+                                                   # fresh headless browser,
+                                                   # screenshots every step, and
+                                                   # files nothing; the queue row
+                                                   # is untouched.
+python3 -m jobscan.agent approve-plan 2 --submit   # files THAT application through
+                                                   # the full deterministic gates:
+                                                   # claim token, submission
+                                                   # authorization, preflight, a
+                                                   # submit click appended by the
+                                                   # code (never by the plan),
+                                                   # same-origin confirmation text
+                                                   # plus a hash-verified
+                                                   # screenshot.
+```
+
+The reviewed plan is stripped of any submit-shaped action on load - even a
+hand-edited plan cannot smuggle a filing click. Every approval is audited in
+the ledger (`operator.approve_plan` event with the plan's SHA-256). A row that
+previously crossed the submission boundary refuses `--submit` and points at
+`verify-receipt` instead.
+
 Cron entry point (copy to `~/.hermes/scripts/`):
 
 ```bash

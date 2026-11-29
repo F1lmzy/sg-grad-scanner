@@ -314,6 +314,21 @@ def cmd_enqueue_apply(args) -> int:
     return 0
 
 
+def cmd_approve_plan(args) -> int:
+    """Execute a reviewed plan: fill preview by default, --submit files it."""
+    from . import approve
+
+    config = _config(args)
+    result = approve.execute_approved_plan(
+        config,
+        int(args.id),
+        plan_path=args.plan or None,
+        submit=bool(args.submit),
+    )
+    _print(result, args.json)
+    return 0 if result.get("ok") else 1
+
+
 def cmd_verify_receipt(args) -> int:
     """Complete a crashed submission from recorded evidence, without clicking."""
     from ..apply import queue as apply_queue
@@ -529,6 +544,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="portal step to plan (0 = the whole form); steps > 0 use their own dedupe key",
     )
     apply_cmd.set_defaults(func=cmd_enqueue_apply)
+
+    approve = sub.add_parser(
+        "approve-plan",
+        help="execute a reviewed plan: fill preview (screenshots, no filing) by default",
+    )
+    approve.add_argument("id", type=int)
+    approve.add_argument(
+        "--plan",
+        default="",
+        help="path to the reviewed plan (default: the newest ledger plan for this application)",
+    )
+    approve.add_argument(
+        "--submit",
+        action="store_true",
+        help="append the deterministic submit click and file through the claim/authorization/receipt gates",
+    )
+    approve.add_argument("--json", action="store_true")
+    approve.set_defaults(func=cmd_approve_plan)
 
     receipt = sub.add_parser(
         "verify-receipt",
