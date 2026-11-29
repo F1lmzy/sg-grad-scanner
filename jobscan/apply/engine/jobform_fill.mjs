@@ -810,6 +810,12 @@ try {
   console.log(JSON.stringify({ status: 'done', submitted: clickedSubmit, submit_allowed: doSubmit, errors, log, final_url: page.url() }, null, 1));
 } catch (e) {
   await snap('error');
+  // The runner's failure message tails stdout, where the error field drowns
+  // at the head of a multi-thousand-char log dump and is cut off. Print the
+  // error compactly to stderr too: stderr is preferred whole, so failures
+  // become legible ('verification code not received', 'target not found')
+  // instead of an options list.
+  console.error(String(e).slice(0, 400));
   console.log(JSON.stringify({ status: 'failed', error: String(e).slice(0, 400), log }, null, 1));
   process.exitCode = 2;
 } finally {
