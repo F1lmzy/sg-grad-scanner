@@ -74,14 +74,20 @@ def _worker_id() -> str:
     return f"{socket.gethostname()}:{os.getpid()}"
 
 
-def _run_dir(config: AgentConfig, task: dict[str, Any]) -> Path:
+def _run_dir(config: AgentConfig, task: dict[str, Any], conn: sqlite3.Connection) -> Path:
     base = config.db_path.parent / "agent" / "runs"
     base.mkdir(parents=True, exist_ok=True)
     try:
         base.chmod(0o700)
     except OSError:
         pass
-    target = base / f"task-{int(task['id'])}-attempt-{int(task.get('attempts') or 1)}"
+    # The run ordinal makes the directory unique across operator requeues: a
+    # requeue resets `attempts`, so attempt numbers alone collide and would
+    # overwrite a previous run's audit artifacts.
+    run_number = 1 + len(ledger.task_runs(conn, int(task["id"])))
+    target = base / (
+        f"task-{int(task['id'])}-attempt-{int(task.get('attempts') or 1)}-run{run_number}"
+    )
     target.mkdir(parents=True, exist_ok=True)
     return target
 
@@ -137,7 +143,7 @@ def run_task(
     ):
         return {"status": "lease_lost", "task_id": task_id}
 
-    run_dir = _run_dir(config, task)
+    run_dir = _run_dir(config, task, conn)
     started = ledger.utc_now()
     run_id = ledger.start_run(
         conn,

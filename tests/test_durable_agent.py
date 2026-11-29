@@ -359,7 +359,9 @@ def test_worker_completes_apply_task_through_durable_runner(tmp_path):
     claimed = ledger.claim_next(conn, "test", lease_seconds=120)
     # The worker creates its own run dir next to the ledger DB; the fake node
     # reads its behavior from there.
-    worker_run_dir = config.db_path.parent / "agent" / "runs" / f"task-{claimed['id']}-attempt-1"
+    worker_run_dir = (
+        config.db_path.parent / "agent" / "runs" / f"task-{claimed['id']}-attempt-1-run1"
+    )
     _behavior(
         worker_run_dir,
         {
