@@ -630,7 +630,7 @@ try {
           await page.waitForTimeout(10000);
         }
         if (!code) throw new Error('verification code not received within the time limit');
-        const fieldSel = await resolve({ target: step.field });
+        const fieldSel = await resolveWithRetry({ target: step.field });
         // A human-check gate often splits the code across sibling
         // single-char inputs (Greenhouse: security-input-0..7). A value set
         // on one box cannot distribute; real keystrokes let the widget's
@@ -660,7 +660,7 @@ try {
         }
         const confirmTxt = String(step.confirm || '').replace(/^@button\|/, '');
         if (!confirmTxt) throw new Error('verification step requires a confirm button');
-        const confirmSel = await resolve({ target: String(step.confirm) });
+        const confirmSel = await resolveWithRetry({ target: String(step.confirm) });
         // The confirm click is a full click with all the same guards as the
         // click action: a portal whose code gate ends in a submit-labeled
         // button (Greenhouse's second "Submit application") must never fire
