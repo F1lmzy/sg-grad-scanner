@@ -476,7 +476,52 @@ def resolve_profile_path(reference: str, profile: Profile, policy: dict[str, Any
     return str(value)
 
 
+_MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+
+
+def _split_month_year(value: Any) -> tuple[str, str]:
+    """Split a combined month/year value into (month name, year).
+
+    Accepts ``MM/YYYY``, ``MM-YYYY``, ``YYYY-MM`` and ``Month YYYY`` - the
+    form the profile stores or a portal might display.  Portals that want
+    month names (a Greenhouse start-date select, for example) get them from
+    the same source string.  Anything unparsable is a plan error: a date is
+    never guessed.
+    """
+    text = str(value or "").strip()
+    match = re.fullmatch(r"(\d{1,2})\s*[/.\-]\s*(\d{4})", text)
+    if match:
+        month, year = int(match.group(1)), match.group(2)
+    else:
+        reverse = re.fullmatch(r"(\d{4})\s*[-/]\s*(\d{1,2})", text)
+        if reverse:
+            month, year = int(reverse.group(2)), reverse.group(1)
+        else:
+            named = re.fullmatch(r"([A-Za-z]+)\s*,?\s*(\d{4})", text)
+            if named:
+                month_name = named.group(1).strip().capitalize()
+                if month_name not in _MONTHS:
+                    raise PlanError(f"unknown month name in date value: {text}")
+                return month_name, named.group(2)
+            raise PlanError(f"date value is not month/year: {text}")
+    if not 1 <= month <= 12:
+        raise PlanError(f"month out of range in date value: {text}")
+    return _MONTHS[month - 1], year
+
+
 def _computed(name: str, profile: Profile, policy: dict[str, Any]) -> Any:
+    date_sources = {
+        "start_month": "education.start_month_year",
+        "start_year": "education.start_month_year",
+        "grad_month": "education.grad_month_year",
+        "grad_year": "education.grad_month_year",
+    }
+    if name in date_sources:
+        month, year = _split_month_year(profile.get(date_sources[name]))
+        return month if name.endswith("month") else year
     mapping = {
         "full_name": profile.get("identity.legal_name"),
         "first_name": profile.get("identity.first_name"),

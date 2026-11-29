@@ -261,6 +261,67 @@ def test_resolve_plan_values_rejects_missing_path():
         )
 
 
+def test_computed_date_split_resolves_month_names_and_years():
+    profile = Profile(
+        config={
+            "education": {
+                "start_month_year": "08/2023",
+                "grad_month_year": "05/2027",
+            }
+        },
+        policy={},
+    )
+    plan = {
+        "actions": [
+            {"action": "select", "target": "@label|Start date month*", "value_from": "computed.start_month"},
+            {"action": "fill", "target": "@label|Start date year*", "value_from": "computed.start_year"},
+            {"action": "select", "target": "@label|End date month*", "value_from": "computed.grad_month"},
+            {"action": "fill", "target": "@label|End date year*", "value_from": "computed.grad_year"},
+        ]
+    }
+    resolved = resolve_plan_values(plan, profile, profile.policy)
+    assert [step["value"] for step in resolved["actions"]] == [
+        "August", "2023", "May", "2027",
+    ]
+
+
+def test_computed_date_split_accepts_month_names_and_rejects_garbage():
+    named = Profile(config={"education": {"grad_month_year": "May 2027"}}, policy={})
+    resolved = resolve_plan_values(
+        {"actions": [{"action": "select", "target": "@label|X", "value_from": "computed.grad_month"}]},
+        named,
+        named.policy,
+    )
+    assert resolved["actions"][0]["value"] == "May"
+    garbage = Profile(config={"education": {"grad_month_year": "soon"}}, policy={})
+    with pytest.raises(PlanError):
+        resolve_plan_values(
+            {"actions": [{"action": "select", "target": "@label|X", "value_from": "computed.grad_month"}]},
+            garbage,
+            garbage.policy,
+        )
+
+
+def test_pending_placeholder_fails_closed_instead_of_empty():
+    """_pending_user_values placeholders (empty strings) must refuse resolution
+    rather than fill an empty dropdown - the user sets them, the plan waits."""
+    profile = Profile(config={"education": {"discipline": ""}}, policy={})
+    with pytest.raises(PlanError):
+        resolve_plan_values(
+            {
+                "actions": [
+                    {
+                        "action": "select",
+                        "target": "@label|Discipline*",
+                        "value_from": "profile.education.discipline",
+                    }
+                ]
+            },
+            profile,
+            profile.policy,
+        )
+
+
 def test_submit_action_is_deterministic(tmp_path):
     from types import SimpleNamespace
 

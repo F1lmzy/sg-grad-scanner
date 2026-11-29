@@ -141,6 +141,8 @@ def profile_catalog(profile: Any, policy: dict[str, Any]) -> dict[str, Any]:
         "computed_paths": [
             "computed.full_name", "computed.phone_digits", "computed.city",
             "computed.country", "computed.linkedin", "computed.github",
+            "computed.start_month", "computed.start_year",
+            "computed.grad_month", "computed.grad_year",
         ],
         "instructions": (
             "Use value_from for personal data. Literal values are only for "
