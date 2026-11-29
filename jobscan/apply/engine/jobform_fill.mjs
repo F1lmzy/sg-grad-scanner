@@ -607,7 +607,9 @@ try {
         if (step.code || step.code_file || step.value !== undefined) {
           throw new Error('verification code must be fetched, never embedded in the plan');
         }
-        const maxWait = Math.min(step.max_wait_ms || 90000, 120000);
+        // Codes arrive ~60-100s after the click through the forward chain;
+        // 120s cut it too close in the live run.
+        const maxWait = Math.min(step.max_wait_ms || 90000, 240000);
         const fargv = fetcher.split(/\s+/);
         // The helper's default regex matches any 6-10 char word, so prose in the
         // email ("IMPORTANT", "Security") can be typed in as the code. Require a
@@ -615,9 +617,15 @@ try {
         // A plan may override with gmail_regex / gmail_index when a portal differs.
         const codeRegex = String(step.gmail_regex || '\\b(?=[A-Za-z0-9]{6,10}\\b)[A-Za-z0-9]*[0-9][A-Za-z0-9]*\\b');
         const codeIndex = Number.isInteger(step.gmail_index) ? String(step.gmail_index) : '0';
+        // Every code the portal sent for EARLIER gate clicks is still in the
+        // mailbox and would be fetched as fresh; scope every fetch to mail
+        // that arrived after this step started (minus clock-slack), so only
+        // the code issued for THIS click can match.
+        const afterEpoch = Math.max(0, Math.floor(Date.now() / 1000) - 60);
+        const scopedQuery = `${query} after:${afterEpoch}`;
         const runFetch = () => {
           try {
-            const out = execFileSync(fargv[0], [...fargv.slice(1), '--query', query, '--regex', codeRegex, '--index', codeIndex], { encoding: 'utf8' });
+            const out = execFileSync(fargv[0], [...fargv.slice(1), '--query', scopedQuery, '--regex', codeRegex, '--index', codeIndex], { encoding: 'utf8' });
             return String(out || '').trim();
           } catch { return ''; }
         };
