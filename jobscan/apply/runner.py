@@ -230,7 +230,7 @@ def validate_plan(plan, outdir, submit=False):
                 code_confirm_submit = True
             if not str(step.get("gmail_query") or "").strip() or len(str(step.get("gmail_query"))) > 300:
                 raise ValueError("verify_code requires a bounded gmail_query")
-            if not 0 <= int(step.get("max_wait_ms") or 90000) <= 120000:
+            if not 0 <= int(step.get("max_wait_ms") or 90000) <= 240000:
                 raise ValueError("verify_code wait exceeds the time limit")
             if "code" in step or "code_file" in step or "value" in step:
                 raise ValueError("verification code must not be embedded in the plan")
