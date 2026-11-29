@@ -67,9 +67,11 @@ def _form_dump(args: dict[str, Any], config: AgentConfig) -> dict[str, Any]:
 
 
 def _plan_validate(args: dict[str, Any], config: AgentConfig) -> dict[str, Any]:
+    # The harness may serialise the plan argument to a JSON string; the shared
+    # validator accepts both, so pass it through unchanged.
     plan = args.get("plan")
-    if not isinstance(plan, dict):
-        return {"ok": False, "error": "plan must be a JSON object"}
+    if not isinstance(plan, (dict, str)):
+        return {"ok": False, "error": "plan must be a JSON object or a JSON string"}
     return tools.plan_validate(int(args.get("application_id") or 0), plan, config=config)
 
 

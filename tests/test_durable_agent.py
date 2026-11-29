@@ -423,6 +423,29 @@ def test_durable_tools_policy_summary_is_read_only_json():
     assert "work_authorization" in payload
 
 
+def test_durable_tools_plan_validate_accepts_a_serialised_plan():
+    plan = {
+        "actions": [
+            {
+                "action": "fill",
+                "target": "@label|First name",
+                "value_from": "profile.identity.first_name",
+            },
+            {"action": "textdump"},
+        ]
+    }
+    # Some models serialise the plan argument to a JSON string; the first live
+    # review turn could not self-validate until the bridge accepted this.
+    done = _durable_tools(
+        "jobscan_plan_validate",
+        json.dumps({"application_id": 1, "plan": json.dumps(plan)}),
+    )
+    assert done.returncode == 0
+    payload = json.loads(done.stdout)
+    assert payload["ok"] is True, payload
+    assert payload["actions"] == 2
+
+
 def test_durable_tools_enforce_application_scope_in_code():
     done = _durable_tools(
         "jobscan_application_get",

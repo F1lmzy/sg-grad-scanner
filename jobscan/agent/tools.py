@@ -8,6 +8,7 @@ inspect and mark for review but cannot file an application.
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 import time
@@ -319,11 +320,18 @@ def form_dump(application_id: int, config: AgentConfig | None = None) -> dict[st
 
 def plan_validate(
     application_id: int,
-    plan: dict[str, Any],
+    plan: dict[str, Any] | str,
     config: AgentConfig | None = None,
 ) -> dict[str, Any]:
     config = _config(config)
     application_id = _scoped_application_id(application_id)
+    if isinstance(plan, str):
+        # Some models and bridges serialise the plan argument to a string; the
+        # first live review turn hit exactly this and could not self-validate.
+        try:
+            plan = json.loads(plan)
+        except ValueError:
+            return {"ok": False, "error": "plan argument is not valid JSON"}
     if not isinstance(plan, dict):
         return {"ok": False, "error": "plan must be a JSON object"}
     try:

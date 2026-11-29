@@ -25,8 +25,11 @@ application.
 
 ## Tools
 
-Use Code Mode: `tools.jobscan.<tool>({...})` inside `execute`, and
-`tools.browse.<tool>({...})` for the browser.
+Call the `jobscan_*` tools directly - they are your tool surface. The browser
+is the `browse_execute` tool: it runs Playwright code against this task's
+fixed browse session in the user's real browser (the session's origin
+allowlist is enforced by the relay). There is no Code Mode `tools.*` object
+inside `browse_execute` code; browser scripts are plain Playwright.
 
 - `jobscan_application_get` — re-read the queue row (status, URL, ATS, portal).
 - `jobscan_form_dump` — run the deterministic form inspector. Returns labels,
