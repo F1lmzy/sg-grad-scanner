@@ -242,10 +242,17 @@ def validate_plan(plan, outdir, submit=False):
 
 
 def _target_matches(target, label):
-    pattern = str(target or "")
-    if pattern.startswith("@label|"):
-        pattern = pattern[7:]
-    return pattern.strip().casefold() == label.strip().casefold()
+    pattern = str(target or "").removeprefix("@label|")
+    pattern = " ".join(pattern.split()).casefold()
+    label = " ".join(str(label or "").split()).casefold()
+    if pattern == label:
+        return True
+    # The fill engine resolves @label| targets by prefix - a long legal
+    # notice (a 481-char PDPA label) is targeted by its opening phrase -
+    # so the completeness check must accept exactly the same match the
+    # engine will execute.  A wrong-but-prefixing target still fails loudly
+    # at run time when the engine cannot resolve it.
+    return bool(pattern) and label.startswith(pattern)
 
 
 def _origin(url):

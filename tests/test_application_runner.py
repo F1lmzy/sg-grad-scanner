@@ -185,6 +185,50 @@ def test_preflight_salary_rule_allows_only_the_stored_number(tmp_path, monkeypat
             runner._deterministic_preflight(job, plan_with_salary(invented))
 
 
+def test_preflight_required_fields_accept_prefix_targets(tmp_path, monkeypatch):
+    """The engine resolves @label| by prefix; the completeness check must too.
+
+    A Greenhouse consent field's label is the entire 481-char PDPA notice.
+    The reviewed plan targets it by its opening phrase, which the engine
+    resolves (verified live); exact-equality matching refused the plan the
+    operator had already reviewed and previewed.
+    """
+    policy = tmp_path / "policy.json"
+    policy.write_text(json.dumps({
+        "full_auto_submit": True,
+        "salary_expectations": "Open",
+        "application_email": "policy-answer@example.com",
+    }))
+    profile = tmp_path / "profile.json"
+    profile.write_text(json.dumps({"salary": {}}))
+    monkeypatch.setattr(runner, "POLICY_PATH", policy)
+    monkeypatch.setattr(runner, "PROFILE_PATH", profile)
+    long_notice = (
+        "This Data Protection Notice (\u201cNotice\u201d) sets out the basis upon "
+        "which SimplifyNext Pte. Ltd. may collect, use, disclose or otherwise "
+        "process personal data of employees and job applicants."
+    )
+    monkeypatch.setattr(
+        runner, "run_dump",
+        lambda *args, **kwargs: {"fields": [
+            {"label": long_notice, "req": True},
+            {"label": "Expected Monthly Salary (excluding bonus)*", "req": True},
+        ]},
+    )
+    plan = {"actions": [
+        {"action": "pick_option", "target": "@label|This Data Protection Notice",
+         "value": "Acknowledge"},
+        {"action": "fill", "target": "@label|Expected Monthly Salary (excluding bonus)",
+         "value": "Open"},
+    ]}
+    runner._deterministic_preflight(tmp_path / "job.json", plan)  # prefix + exact both pass
+
+    # An unrelated target does not satisfy the required field: fails closed.
+    plan["actions"][0]["target"] = "@label|Terms of Service"
+    with pytest.raises(ValueError, match="required fields are not resolved"):
+        runner._deterministic_preflight(tmp_path / "job.json", plan)
+
+
 def test_preflight_salary_rule_fails_closed_without_a_profile(tmp_path, monkeypatch):
     policy = tmp_path / "policy.json"
     policy.write_text(json.dumps({"full_auto_submit": True, "salary_expectations": "Open"}))
