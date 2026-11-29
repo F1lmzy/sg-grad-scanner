@@ -412,23 +412,23 @@ def _append_submit(plan: dict[str, Any], portal: Any) -> dict[str, Any]:
     target = f"@button|{label}"
     if not re.fullmatch(r"@button\|[A-Za-z0-9 /'&,:.-]{2,120}", target):
         target = "@button|Submit application"
-    # A submit-confirmed verify_code is the two-stage code-gate shape
-    # (Greenhouse's human check): the code email is only sent AFTER the
-    # gate-revealing click, so the deterministic click is inserted BEFORE
-    # the verify_code step. The plan must already carry the trailing
-    # textdump for the receipt; validation fails loudly when it does not.
-    code_index = next(
+    # The deterministic click owns the boundary: whatever the plan carries
+    # AFTER its last field action is by intent a post-click step (a code-gate
+    # verify_code, a gate-inspection dump, the receipt textdump), and the
+    # code email only arrives after the click - so the click is INSERTED
+    # after the last field action, before those steps. A plan with nothing
+    # after its field work gets the click plus the receipt textdump
+    # appended, exactly as before.
+    field_actions = {"fill", "type", "select", "check", "upload", "pick_option"}
+    insert_at = next(
         (
-            index for index, step in enumerate(actions)
-            if isinstance(step, dict) and step.get("action") == "verify_code"
-            and apply_runner.SUBMIT_LABEL.search(
-                str(step.get("confirm") or "").removeprefix("@button|")
-            )
+            index for index in range(len(actions) - 1, -1, -1)
+            if isinstance(actions[index], dict) and actions[index].get("action") in field_actions
         ),
         None,
     )
-    if code_index is not None:
-        actions.insert(code_index, {"action": "click", "target": target})
+    if insert_at is not None and insert_at + 1 < len(actions):
+        actions.insert(insert_at + 1, {"action": "click", "target": target})
         return {**plan, "actions": actions}
     actions.append({"action": "click", "target": target})
     actions.append({"action": "textdump"})
