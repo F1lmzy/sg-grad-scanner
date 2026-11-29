@@ -631,8 +631,33 @@ try {
         }
         if (!code) throw new Error('verification code not received within the time limit');
         const fieldSel = await resolve({ target: step.field });
-        await reactFill(fieldSel.loc, code);
-        log.push({ ok: 'verify_code_entered', field: String(step.field) });
+        // A human-check gate often splits the code across sibling
+        // single-char inputs (Greenhouse: security-input-0..7). A value set
+        // on one box cannot distribute; real keystrokes let the widget's
+        // own auto-advance handlers place every character.
+        const widget = await fieldSel.loc.evaluate((el) => {
+          const match = (el.id || '').match(/^(.*\D)(\d+)$/);
+          if (!match) return null;
+          const base = match[1];
+          const boxes = [];
+          for (let i = 0; i < 12; i++) {
+            const box = document.getElementById(base + i);
+            if (!box || box.tagName !== 'INPUT') break;
+            boxes.push(box);
+          }
+          return boxes.length >= 4 ? { base, count: boxes.length } : null;
+        }).catch(() => null);
+        if (widget) {
+          await fieldSel.loc.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
+          await fieldSel.loc.click({ force: true }).catch(() => {});
+          await page.waitForTimeout(300);
+          await page.keyboard.type(code, { delay: 60 });
+          await page.waitForTimeout(500);
+          log.push({ ok: 'verify_code_entered', field: String(step.field), widget_boxes: widget.count });
+        } else {
+          await reactFill(fieldSel.loc, code);
+          log.push({ ok: 'verify_code_entered', field: String(step.field) });
+        }
         const confirmTxt = String(step.confirm || '').replace(/^@button\|/, '');
         if (!confirmTxt) throw new Error('verification step requires a confirm button');
         const confirmSel = await resolve({ target: String(step.confirm) });
