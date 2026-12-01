@@ -1,0 +1,372 @@
+{
+  "version": 1,
+  "_note": "Verified factual resume corpus for the ATS keyword-tailored resume builder. Every project, experience bullet, thesis bullet, publication, and skill here is grounded in the candidate's real resumes and repositories. The builder NEVER fabricates skills or metrics; it selects, orders, and highlights verified facts matching the target JD while preserving the 1-page 11pt A4 0.6in house style.",
+  "banned_terms": [
+    "MobileKey_KN_RCE",
+    "Salto",
+    "BLE reverse"
+  ],
+  "header": {
+    "name": "Kavin Sriraj",
+    "phone": "",
+    "email": "",
+    "website": "https://srirajkavin.com",
+    "website_label": "srirajkavin.com",
+    "linkedin": "https://linkedin.com/in/kavin-sriraj",
+    "linkedin_label": "linkedin.com/in/kavin-sriraj",
+    "location": "Singapore"
+  },
+  "education": [
+    {
+      "school": "National University of Singapore",
+      "location": "Singapore",
+      "degree": "Bachelor of Engineering (Electrical Engineering), Honors",
+      "period": "Aug. 2023 -- Present"
+    },
+    {
+      "school": "Imperial College London",
+      "location": "London, UK",
+      "degree": "Exchange Student, Electrical and Electronic Engineering",
+      "period": "Sep. 2025 -- June 2026"
+    }
+  ],
+  "experience": [
+    {
+      "id": "comet_lab",
+      "title": "Student Researcher",
+      "organization": "COMET Lab, National University of Singapore",
+      "organization_url": "https://zeningduan.com/cometlab/",
+      "organization_link_text": "COMET Lab",
+      "organization_suffix": ", National University of Singapore",
+      "location": "Singapore",
+      "period": "Aug. 2026 -- Present",
+      "keywords": [
+        "python", "playwright", "scraping", "automation", "data pipeline", "postgresql",
+        "supabase", "sql", "json", "nlp", "semantic", "llm", "ai", "api", "serpapi",
+        "backend", "data engineering", "etl", "research"
+      ],
+      "bullets": [
+        {
+          "text": "Scraping Google results and AI Overviews (AIO) with Python/Playwright for semantic language analysis, preserving answer text, citations, and organic rankings.",
+          "keywords": ["python", "playwright", "scraping", "automation", "nlp", "ai", "semantic", "research", "data"]
+        },
+        {
+          "text": "Storing normalized JSON in Supabase (PostgreSQL) for reproducible comparisons with SerpAPI.",
+          "keywords": ["postgresql", "postgres", "supabase", "sql", "json", "data pipeline", "database", "api", "backend"]
+        }
+      ]
+    },
+    {
+      "id": "kabam_robotics",
+      "title": "Software Engineering Intern",
+      "organization": "Kabam Robotics",
+      "location": "Singapore",
+      "period": "May 2025 -- Aug. 2025",
+      "keywords": [
+        "full stack", "fullstack", "react", "typescript", "javascript", "django", "python",
+        "frontend", "backend", "robotics", "web", "dashboard", "analytics", "mixpanel",
+        "ui", "ux", "product", "software engineering", "api"
+      ],
+      "bullets": [
+        {
+          "text": "Developed a full-stack web-based robotics dashboard using React (TypeScript) and Django, implementing frontend designs and backend functionality to support user-facing features.",
+          "keywords": ["full stack", "fullstack", "react", "typescript", "django", "python", "frontend", "backend", "web", "robotics", "dashboard"]
+        },
+        {
+          "text": "Led Mixpanel analytics integration to analyze user engagement and guide data-driven UI/UX and dashboard usability improvements.",
+          "keywords": ["analytics", "mixpanel", "data", "ui", "ux", "product", "metrics", "dashboard"]
+        }
+      ]
+    },
+    {
+      "id": "astar_ihpc",
+      "title": "Research Engineering Intern",
+      "organization": "A* Institute of High Performance Computing",
+      "location": "Singapore",
+      "period": "May 2024 -- July 2024",
+      "keywords": [
+        "three.js", "react", "typescript", "django", "python", "3d", "visualization",
+        "full stack", "frontend", "backend", "simulation", "hpc", "data processing",
+        "vtp", "parsing", "scientific computing", "web"
+      ],
+      "bullets": [
+        {
+          "text": "Built an interactive urban fluid dynamics visualization application using Three.js, React (TypeScript), and Django for 3D rendering, frontend interaction, and backend processing.",
+          "keywords": ["three.js", "react", "typescript", "django", "python", "3d", "visualization", "frontend", "backend", "full stack", "web"]
+        },
+        {
+          "text": "Implemented VTP file parsing for simulation post-processing and data management.",
+          "keywords": ["parsing", "data processing", "simulation", "post-processing", "data", "hpc", "python"]
+        }
+      ]
+    }
+  ],
+  "thesis": {
+    "title": "StereoGS: Stereo Video Reconstruction Using Dynamic Gaussian Splatting",
+    "institution": "Imperial College London",
+    "period": "Sep. 2025 -- June 2026",
+    "keywords": [
+      "computer vision", "machine learning", "deep learning", "pytorch", "gaussian splatting",
+      "3d", "reconstruction", "video", "optical flow", "sfm", "rendering", "hpc", "pbs",
+      "cluster", "linux", "gpu", "cuda", "python", "research", "evaluation", "ml"
+    ],
+    "bullets": [
+      {
+        "id": "core",
+        "required": true,
+        "text": "Reconstructed stereo video from monocular footage by fitting deformable 4D Gaussians to Structure-from-Motion camera poses and rendering synchronized left and right views from virtual stereo cameras.",
+        "keywords": ["computer vision", "3d", "reconstruction", "gaussian splatting", "sfm", "rendering", "video", "ml", "deep learning", "pytorch"]
+      },
+      {
+        "id": "hpc",
+        "required": false,
+        "text": "Ran model training and rendering on Imperial's HPC clusters, submitting and managing batch jobs through the PBS Pro scheduler.",
+        "keywords": ["hpc", "cluster", "pbs", "scheduler", "linux", "infrastructure", "distributed", "batch", "systems", "trading infrastructure", "slurm", "compute", "gpu"]
+      },
+      {
+        "id": "priors",
+        "required": false,
+        "text": "Avoided monocular depth priors, adding optical-flow motion priors and a synthetic stereo renderer.",
+        "keywords": ["computer vision", "optical flow", "depth", "rendering", "deep learning", "research", "pytorch"]
+      },
+      {
+        "id": "eval",
+        "required": false,
+        "text": "Evaluated on the South Kensington Stereo Video dataset with PSNR, SSIM, LPIPS, temporal flicker, TEPE and stereo disparity consistency.",
+        "keywords": ["evaluation", "metrics", "benchmark", "computer vision", "dataset", "research", "ml", "deep learning"]
+      }
+    ]
+  },
+  "publications": [
+    {
+      "id": "ijett_2025",
+      "year": 2025,
+      "citation": "Vijayalakshmi, K., Rajakannu, A., Mohsina, K., Ramachandran, K. P., & Sri Rajkavin, A. V. (2025). Performance analysis of machine learning and deep learning techniques in diagnosing imbalance using machine fault simulator: A case study.",
+      "doi_url": "https://doi.org/10.14445/22315381/IJETT-V73I1P123",
+      "doi_label": "DOI: 10.14445/22315381/IJETT-V73I1P123",
+      "keywords": [
+        "machine learning", "deep learning", "ml", "ai", "fault diagnosis",
+        "condition monitoring", "predictive maintenance", "reliability", "rotating equipment",
+        "mechanical", "signal processing", "research", "classification"
+      ]
+    },
+    {
+      "id": "ijeee_2024",
+      "year": 2024,
+      "citation": "Vijayalakshmi, K., Rajakannu, A., Ramachandran, K. P., & Sri Rajkavin, A. V. (2024). Condition monitoring of CNC drill bit for the manufacturing sector using wavelet analysis and artificial neural network based on feedforward multilayer perceptron (MLP).",
+      "doi_url": "https://doi.org/10.14445/23488379/IJEEE-V11I12P106",
+      "doi_label": "DOI: 10.14445/23488379/IJEEE-V11I12P106",
+      "keywords": [
+        "machine learning", "neural network", "mlp", "wavelet", "signal processing",
+        "condition monitoring", "manufacturing", "instrumentation", "cnc", "research"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "trip_agent",
+      "title": "Trip Agent: Multi-Agent Travel Planning Service",
+      "tech": "Python, FastAPI, MCP",
+      "domains": ["software", "backend", "ai", "ml", "cloud", "network", "fullstack"],
+      "keywords": [
+        "python", "fastapi", "rest", "api", "sse", "streaming", "microservices",
+        "agent", "multi-agent", "ai", "llm", "mcp", "chromadb", "vector", "rag",
+        "backend", "web", "distributed", "cloud", "testing", "pytest", "reliability",
+        "http", "network", "service", "software engineering", "genai", "agentic"
+      ],
+      "bullets": [
+        "Built a FastAPI service exposing REST, server-sent event streaming and health endpoints.",
+        "Routes requests across planner, recommendation and clarification agents over ChromaDB memory.",
+        "Falls back to deterministic planning when the hosted model provider is unavailable.",
+        "Exposes flight, hotel, weather and web-search tools over REST and a mounted MCP server."
+      ]
+    },
+    {
+      "id": "career_pipeline",
+      "title": "Automated Career-Data Aggregation Pipeline",
+      "tech": "Python, SQLite, Playwright",
+      "domains": ["software", "data", "backend", "devops", "cloud", "network", "security"],
+      "keywords": [
+        "python", "sqlite", "sql", "pipeline", "etl", "data engineering", "automation",
+        "http", "scraping", "playwright", "testing", "pytest", "ci", "reliability",
+        "security", "safety", "backend", "scheduling", "cron", "monitoring", "systems",
+        "software engineering", "api", "web"
+      ],
+      "bullets": [
+        "Scheduled Python pipeline scanning 115 company boards over HTTP and recording results to SQLite.",
+        "Ships with a pytest suite that covers engine safety rules and rejects non-public destinations."
+      ]
+    },
+    {
+      "id": "stm32_synth",
+      "title": "STM32-Based Music Synthesizer",
+      "tech": "STM32, FreeRTOS",
+      "domains": ["embedded", "firmware", "hardware", "robotics", "systems", "electrical"],
+      "keywords": [
+        "stm32", "freertos", "rtos", "embedded", "firmware", "microcontroller", "mcu",
+        "c", "c++", "dsp", "audio", "can", "hardware", "real-time", "realtime", "isr",
+        "interrupt", "wcet", "bare metal", "low-level", "systems", "robotics", "iot",
+        "electrical", "electronics", "driver", "oled"
+      ],
+      "bullets": [
+        "Built the DSP, hardware, and CAN layers of a polyphonic STM32 synthesizer on a Nucleo-L432KC board.",
+        "Implemented 22 kHz audio generation in a timer ISR with OLED UI and hot-swap CAN communication.",
+        "Measured per-task worst case execution time: the audio ISR runs 33 us of its 45 us deadline at 73% CPU."
+      ]
+    },
+    {
+      "id": "sleepsense_pro",
+      "title": "SleepSense Pro -- Smart Bed Monitor",
+      "tech": "Raspberry Pi, Python, I2C",
+      "domains": ["embedded", "hardware", "iot", "instrumentation", "electrical", "data"],
+      "keywords": [
+        "raspberry pi", "python", "i2c", "driver", "adc", "sensor", "calibration",
+        "sqlite", "embedded", "iot", "hardware", "instrumentation", "data logging",
+        "k-means", "clustering", "machine learning", "linux", "edge", "signal", "electrical"
+      ],
+      "bullets": [
+        "Wrote byte-level I2C drivers for an Si7021 sensor and an ADS1115 16-bit ADC with no vendor libraries.",
+        "Calibrated an FSR408 force sensor on a voltage divider and persisted the calibration in SQLite.",
+        "Built offline-first logging with 30-day retention and K-Means sleep quality analysis on a Raspberry Pi."
+      ]
+    },
+    {
+      "id": "advent_of_fpga",
+      "title": "Advent of FPGA -- Hardcaml Range Query Accelerator",
+      "tech": "OCaml, Hardcaml",
+      "domains": ["fpga", "hardware", "embedded", "systems", "quant", "electrical"],
+      "keywords": [
+        "fpga", "hdl", "rtl", "hardware", "digital design", "fsm", "pipeline",
+        "ocaml", "hardcaml", "verification", "testbench", "asic", "accelerator",
+        "low-latency", "quant", "trading", "systems", "electrical", "verilog"
+      ],
+      "bullets": [
+        "Modelled a range-query datapath in Hardcaml behind a control FSM that pipelines memory loads with a dune testbench."
+      ]
+    },
+    {
+      "id": "tennis_vision",
+      "title": "Tennis Video Court Mapping Pipeline",
+      "tech": "Python, YOLO",
+      "domains": ["ml", "ai", "computer vision", "data", "software", "quant", "trading"],
+      "keywords": [
+        "python", "yolo", "computer vision", "object detection", "tracking", "video",
+        "cli", "pipeline", "benchmark", "validation", "testing", "unit testing",
+        "integration testing", "ml", "ai", "data", "analytics", "software engineering",
+        "quantitative", "infrastructure"
+      ],
+      "bullets": [
+        "Built a CLI application that converts fixed-camera match footage into court-plane coordinates.",
+        "Added benchmark and validation tooling with explicit accuracy tolerances per tracked object.",
+        "Wrote unit and integration tests covering each pipeline stage."
+      ]
+    },
+    {
+      "id": "tennis_prediction",
+      "title": "Tennis Match Prediction Model",
+      "tech": "XGBoost, Python",
+      "domains": ["ml", "data", "quant", "trading", "analytics"],
+      "keywords": [
+        "xgboost", "python", "machine learning", "ml", "prediction", "statistics",
+        "data science", "analytics", "modelling", "modeling", "quantitative",
+        "trading", "finance", "feature engineering", "classification", "tabular"
+      ],
+      "bullets": [
+        "Built an XGBoost model predicting match outcomes from player statistics and historical data."
+      ]
+    },
+    {
+      "id": "nba_savant",
+      "title": "NBA Savant -- Player Percentile Analytics",
+      "tech": "Python, Plotly, Dash",
+      "domains": ["data", "analytics", "trading", "quant", "software", "frontend"],
+      "keywords": [
+        "python", "plotly", "dash", "analytics", "dashboard", "visualization",
+        "data science", "data analyst", "statistics", "percentile", "ranking",
+        "quantitative", "trading", "reporting", "bi", "web"
+      ],
+      "bullets": [
+        "Built a Dash dashboard ranking players by percentile on value, scoring, creation and defense.",
+        "Added leaderboards, shot charts, career trends and a sortable, filterable player table.",
+        "Wrote the percentile engine so rankings recompute dynamically against a minimum games filter."
+      ]
+    },
+    {
+      "id": "robot_arm",
+      "title": "Custom 4-DOF Robot Arm Kinematics",
+      "tech": "MATLAB",
+      "domains": ["robotics", "mechanical", "electrical", "embedded", "control"],
+      "keywords": [
+        "matlab", "robotics", "kinematics", "inverse kinematics", "control",
+        "mechanical", "mechatronics", "automation", "electrical", "simulation",
+        "hardware", "algorithms"
+      ],
+      "bullets": [
+        "Derived and implemented OpenManipulator-X forward and inverse kinematics from scratch in MATLAB without robotics toolboxes."
+      ]
+    }
+  ],
+  "skill_inventory": {
+    "Programming": [
+      {"name": "Python", "aliases": ["python", "python3", "py"]},
+      {"name": "TypeScript", "aliases": ["typescript", "ts", "javascript", "js"]},
+      {"name": "C++", "aliases": ["c++", "cpp", "modern c++"]},
+      {"name": "C", "aliases": ["c", "embedded c"]},
+      {"name": "SQL", "aliases": ["sql", "postgresql", "postgres", "sqlite", "rdbms"]},
+      {"name": "Bash", "aliases": ["bash", "shell", "sh", "shell scripting"]},
+      {"name": "Rust", "aliases": ["rust"]},
+      {"name": "MATLAB", "aliases": ["matlab"]},
+      {"name": "Julia", "aliases": ["julia"]},
+      {"name": "OCaml", "aliases": ["ocaml", "functional programming"]}
+    ],
+    "AI, ML & Data": [
+      {"name": "PyTorch", "aliases": ["pytorch", "torch", "deep learning", "neural network"]},
+      {"name": "XGBoost", "aliases": ["xgboost", "gradient boosting", "machine learning", "ml"]},
+      {"name": "Computer Vision", "aliases": ["computer vision", "cv", "yolo", "gaussian splatting", "optical flow", "3d"]},
+      {"name": "K-Means & Regression", "aliases": ["k-means", "clustering", "regression", "scikit", "statistics", "time-series", "data science", "analytics"]},
+      {"name": "ChromaDB & MCP", "aliases": ["chromadb", "vector", "rag", "mcp", "llm", "agent", "multi-agent", "ai", "genai"]},
+      {"name": "PostgreSQL (Supabase)", "aliases": ["postgresql", "postgres", "supabase", "database", "data engineering", "etl"]},
+      {"name": "SQLite", "aliases": ["sqlite", "sql", "data pipeline"]}
+    ],
+    "Frameworks & Web": [
+      {"name": "FastAPI", "aliases": ["fastapi", "rest", "rest api", "api", "backend", "microservices", "sse"]},
+      {"name": "Django", "aliases": ["django", "backend", "full stack", "fullstack", "web"]},
+      {"name": "React", "aliases": ["react", "reactjs", "frontend", "full stack", "fullstack", "ui", "web"]},
+      {"name": "Three.js", "aliases": ["three.js", "threejs", "webgl", "3d", "visualization"]},
+      {"name": "Playwright", "aliases": ["playwright", "automation", "testing", "scraping", "e2e"]},
+      {"name": "Plotly/Dash", "aliases": ["plotly", "dash", "dashboard", "visualization", "bi"]},
+      {"name": "Flask", "aliases": ["flask", "python web", "api"]},
+      {"name": "MongoDB", "aliases": ["mongodb", "nosql", "database"]}
+    ],
+    "Systems & Networking": [
+      {"name": "Linux", "aliases": ["linux", "unix", "os", "systems", "infrastructure"]},
+      {"name": "Docker", "aliases": ["docker", "containers", "containerization", "devops", "cloud"]},
+      {"name": "HPC & PBS Pro", "aliases": ["hpc", "pbs", "scheduler", "cluster", "singularity", "slurm", "distributed", "batch"]},
+      {"name": "Singularity", "aliases": ["singularity", "apptainer", "hpc", "containers"]},
+      {"name": "TCP/IP & HTTP/S", "aliases": ["tcp/ip", "tcp", "http", "https", "networking", "network", "tls", "ssl", "dns", "socket"]}
+    ],
+    "Embedded & Hardware": [
+      {"name": "STM32", "aliases": ["stm32", "arm", "cortex-m", "microcontroller", "mcu", "embedded", "firmware"]},
+      {"name": "FreeRTOS", "aliases": ["freertos", "rtos", "real-time", "realtime", "firmware", "embedded"]},
+      {"name": "CAN & I2C", "aliases": ["can", "i2c", "spi", "uart", "bus", "protocol", "driver", "embedded", "iot"]},
+      {"name": "PWM & ADC", "aliases": ["pwm", "adc", "gpio", "sensor", "instrumentation", "hardware", "electrical"]},
+      {"name": "Hardcaml (FPGA)", "aliases": ["fpga", "hardcaml", "hdl", "rtl", "fsm", "digital design", "asic"]},
+      {"name": "KiCad", "aliases": ["kicad", "pcb", "schematic", "hardware", "electrical"]},
+      {"name": "STM32CubeIDE & PlatformIO", "aliases": ["stm32cubeide", "platformio", "embedded", "firmware", "debugging"]}
+    ],
+    "Tools": [
+      {"name": "Git", "aliases": ["git", "github", "version control", "ci/cd"]},
+      {"name": "pytest", "aliases": ["pytest", "testing", "unit testing", "integration testing", "qa"]},
+      {"name": "Linux", "aliases": ["linux", "unix", "cli"]},
+      {"name": "Docker", "aliases": ["docker", "containers", "devops"]},
+      {"name": "Mixpanel", "aliases": ["mixpanel", "analytics", "product"]},
+      {"name": "Jupyter", "aliases": ["jupyter", "notebook", "data science"]},
+      {"name": "Fusion360 & AutoCAD", "aliases": ["fusion360", "autocad", "cad", "mechanical"]}
+    ],
+    "Languages": [
+      {"name": "English", "aliases": ["english"]},
+      {"name": "Tamil", "aliases": ["tamil"]},
+      {"name": "Hindi", "aliases": ["hindi"]}
+    ]
+  }
+}

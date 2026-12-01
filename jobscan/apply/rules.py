@@ -68,11 +68,12 @@ def choose_option(options: Iterable[Any], desired: Any) -> str | None:
     contains = [original for norm, original in normalized if desired_text in norm or norm in desired_text]
     if len(contains) == 1:
         return contains[0]
-    # token overlap, only when one option is a clear winner
-    desired_tokens = set(desired_text.split())
+    # token overlap, ignoring stopwords so "Bachelor of ..." never matches "Doctor of Philosophy"
+    stopwords = {"of", "in", "the", "and", "for", "a", "an", "to", "or", "with", "at", "by"}
+    desired_tokens = {tok for tok in desired_text.split() if tok not in stopwords}
     scored: list[tuple[int, str]] = []
     for norm, original in normalized:
-        tokens = set(norm.split())
+        tokens = {tok for tok in norm.split() if tok not in stopwords}
         score = len(desired_tokens & tokens)
         if score:
             scored.append((score, original))
@@ -325,12 +326,17 @@ class AnswerMapper:
             if value:
                 return self._answer(field, value, "rule", 0.95, "screening_defaults.family_members_at_company")
 
-        if re.search(r"notice period|notice", label):
+        if re.search(r"\b(?:pdpa|data protection notice|privacy notice|consent|privacy|terms|declaration|agree)\b", label):
+            value = profile.get("consents.terms_and_privacy")
+            if value is not None:
+                return self._answer(field, "Yes" if value else "No", "rule", 0.9, "consents.terms_and_privacy")
+
+        if re.search(r"notice period|\bnotice\b(?!.*(?:data protection|privacy|pdpa))", label):
             value = profile.get("availability.notice_period_days") or profile.get("standard_answers.notice_period")
             if value:
                 return self._answer(field, value, "rule", 0.85, "availability.notice_period_days")
 
-        if re.search(r"earliest (?:start|availability)|available (?:to )?start|start date", label):
+        if re.search(r"earliest (?:start|availability)|available (?:to )?start", label):
             value = profile.get("availability.earliest_start_date")
             if value:
                 return self._answer(field, value, "rule", 0.85, "availability.earliest_start_date")
@@ -349,11 +355,6 @@ class AnswerMapper:
             value = profile.get("consents.criminal_record_declaration")
             if value:
                 return self._answer(field, value, "rule", 0.9, "consents.criminal_record_declaration")
-
-        if re.search(r"\b(?:consent|privacy|pdpa|terms|declaration|agree)\b", label):
-            value = profile.get("consents.terms_and_privacy")
-            if value is not None:
-                return self._answer(field, "Yes" if value else "No", "rule", 0.9, "consents.terms_and_privacy")
 
         return None
 

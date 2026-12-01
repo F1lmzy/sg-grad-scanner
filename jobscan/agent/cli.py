@@ -350,6 +350,288 @@ def cmd_verify_receipt(args) -> int:
     return 0
 
 
+def cmd_build_resume(args) -> int:
+    """Build and score an ATS keyword-tailored 1-page PDF resume."""
+    from ..apply.profile import Profile, ProfileError
+    from ..apply.resume_builder import ResumeBuildError, build_tailored_resume
+    from . import tools
+
+    config = _config(args)
+    focus = [
+        item.strip()
+        for item in str(getattr(args, "focus", "") or "").split(",")
+        if item.strip()
+    ]
+    jd_text = str(getattr(args, "jd_text", "") or "")
+    if getattr(args, "jd_file", ""):
+        try:
+            jd_text = Path(args.jd_file).expanduser().read_text(encoding="utf-8")
+        except OSError as error:
+            print(json.dumps({"ok": False, "error": f"jd_file unreadable: {error}"}), file=sys.stderr)
+            return 2
+
+    if getattr(args, "id", 0):
+        result = tools.resume_build(
+            int(args.id),
+            jd_text=jd_text,
+            focus_keywords=focus or None,
+            config=config,
+        )
+        _print(result, getattr(args, "json", False))
+        return 0 if result.get("ok") else 1
+
+    if not getattr(args, "title", ""):
+        print(
+            json.dumps({"ok": False, "error": "pass --id <application_id> or --title <role title>"}),
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        profile = Profile.load(config.profile, config.policy)
+    except ProfileError as error:
+        print(json.dumps({"ok": False, "error": str(error)}), file=sys.stderr)
+        return 2
+    try:
+        built = build_tailored_resume(
+            title=str(args.title),
+            company=str(getattr(args, "company", "") or ""),
+            description=jd_text,
+            focus_keywords=focus or None,
+            profile=profile,
+            bank_path=config.resume_builder.bank_path,
+            output_dir=getattr(args, "out_dir", "") or config.resume_builder.output_dir,
+            pdflatex_bin=config.resume_builder.pdflatex_bin,
+            compile_pdf=not bool(getattr(args, "no_compile", False)),
+        )
+    except ResumeBuildError as error:
+        _print({"ok": False, "error": str(error)}, getattr(args, "json", False))
+        return 1
+    _print({"ok": True, **built.as_dict()}, getattr(args, "json", False))
+    return 0
+
+
+def cmd_infer_questions(args) -> int:
+    """Infer answers for form questions from candidate config and JD."""
+    from ..apply.inference import infer_form_answers, save_inferred_store
+    from ..apply.profile import Profile, ProfileError
+    from . import tools
+
+    config = _config(args)
+    try:
+        profile = Profile.load(config.profile, config.policy)
+    except ProfileError as error:
+        print(json.dumps({"ok": False, "error": str(error)}), file=sys.stderr)
+        return 2
+
+    fields: list[dict[str, Any]] = []
+    job: dict[str, Any] = {}
+    description = ""
+    tailored_path = None
+    if getattr(args, "id", 0):
+        from ..apply import queue as apply_queue
+
+        job = apply_queue.get_job(int(args.id), db_path=str(config.apply_db)) or {}
+        if not job:
+            _print({"ok": False, "error": f"application {args.id} not found"}, True)
+            return 1
+        description = tools.fetch_job_description(config, job)
+        tailored_path = job.get("resume_path")
+
+    if getattr(args, "dump", ""):
+        try:
+            dump_payload = json.loads(Path(args.dump).expanduser().read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            print(json.dumps({"ok": False, "error": f"dump unreadable: {error}"}), file=sys.stderr)
+            return 2
+        if isinstance(dump_payload, list):
+            fields = dump_payload
+        elif isinstance(dump_payload, dict):
+            fields = list(dump_payload.get("fields") or dump_payload.get("questions") or [])
+    elif getattr(args, "id", 0):
+        dumped = tools.form_dump(int(args.id), config=config)
+        if not dumped.get("ok"):
+            _print(dumped, True)
+            return 1
+        fields = list(((dumped.get("snapshot") or {}).get("fields")) or [])
+    else:
+        print(json.dumps({"ok": False, "error": "pass --dump PATH or --id APPLICATION_ID"}), file=sys.stderr)
+        return 2
+
+    report = infer_form_answers(
+        fields,
+        profile,
+        job=job,
+        description=description,
+        tailored_resume_path=tailored_path,
+    )
+    if getattr(args, "id", 0):
+        save_inferred_store(tools.inferred_store_path(config, int(args.id)), report, merge=True)
+    payload = report.persisted_payload() if getattr(args, "show_values", False) else report.redacted_payload()
+    _print({"ok": True, **payload}, True)
+    return 0
+
+
+def cmd_autopilot(args) -> int:
+    """End-to-end automated application pipeline: intake -> tailor -> apply -> drain multi-step -> submit."""
+    import dataclasses
+
+    from ..apply import intake as apply_intake
+    from ..apply import queue as apply_queue
+    from ..apply.profile import Profile, ProfileError
+
+    config = _config(args)
+    if not config.apply.enabled:
+        print("apply agent is disabled in config/agent.json", file=sys.stderr)
+        return 2
+
+    try:
+        profile = Profile.load(config.profile, config.policy)
+    except ProfileError as error:
+        print(f"profile: {error}", file=sys.stderr)
+        return 2
+
+    effective_mode = config.apply.mode
+    effective_submit = config.apply.submit
+    if getattr(args, "review_only", False):
+        effective_mode = "review"
+        effective_submit = False
+    elif getattr(args, "auto_submit", False):
+        if not profile.full_auto_submit:
+            print(
+                "config: --auto-submit refused because application_policy.json full_auto_submit is false",
+                file=sys.stderr,
+            )
+            return 2
+        effective_mode = "auto"
+        effective_submit = True
+
+    config = dataclasses.replace(
+        config,
+        dry_run=bool(config.dry_run or getattr(args, "dry_run", False)),
+        apply=dataclasses.replace(config.apply, mode=effective_mode, submit=effective_submit),
+    )
+
+    limit = int(getattr(args, "limit", None) or config.apply.max_per_day)
+    target_id = int(getattr(args, "id", 0) or 0)
+    intake_result: dict[str, Any] = {"skipped": True}
+    if not target_id and not getattr(args, "skip_intake", False) and config.scan_db.is_file():
+        intake_result = apply_intake.run_intake(
+            profile=profile,
+            scan_db=config.scan_db,
+            apply_db=config.apply_db,
+            limit=limit,
+            mode=effective_mode,
+            dry_run=config.dry_run,
+        )
+
+    # Select pending/retry applications and enqueue into the durable ledger
+    if target_id:
+        rows = [apply_queue.get_job(target_id, db_path=str(config.apply_db))]
+    else:
+        rows = apply_queue.list_jobs(db_path=str(config.apply_db), status=None)
+    rows = [row for row in rows if row and str(row.get("status")) in {"pending", "retry"}]
+    rows.sort(key=lambda row: (-float(row.get("match_score") or 0), int(row["id"])))
+    already = _apply_daily_count(config)
+    remaining = max(0, config.apply.max_per_day - already)
+    selected = rows[: min(limit, remaining)] if remaining else []
+
+    conn = ledger.connect(config.db_path)
+    ledger.init_schema(conn)
+    enqueued_tasks: list[dict[str, Any]] = []
+    try:
+        for row in selected:
+            key = f"apply:{row['id']}"
+            existing = ledger.get_task_by_key(conn, "apply", key)
+            requeue = False
+            turn = int(((existing or {}).get("payload") or {}).get("turn") or 1)
+            if existing and existing.get("status") in ledger.TERMINAL_STATUSES:
+                previous = existing.get("result") or {}
+                requeue = previous.get("status") in {"needs_review", "skipped"}
+                if requeue:
+                    turn += 1
+            task = ledger.enqueue(
+                conn,
+                "apply",
+                key,
+                {
+                    "application_id": int(row["id"]),
+                    "mode": effective_mode,
+                    "step_index": 0,
+                    "turn": turn,
+                },
+                priority=int(float(row.get("match_score") or 0) * 100),
+                max_attempts=config.max_attempts,
+                requeue=requeue,
+            )
+            enqueued_tasks.append(
+                {
+                    "task_id": task.get("id"),
+                    "application_id": int(row["id"]),
+                    "status": task.get("status"),
+                }
+            )
+    finally:
+        conn.close()
+
+    # Drain ticks (including any multi-step follow-up tasks enqueued by ApplyHandler)
+    max_rounds = max(1, int(getattr(args, "max_rounds", 6) or 6))
+    spawn = bool(getattr(args, "spawn", False))
+    rounds: list[dict[str, Any]] = []
+    submitted: list[dict[str, Any]] = []
+    step_advanced: list[dict[str, Any]] = []
+    needs_review: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+
+    for _ in range(max_rounds):
+        tick_res = supervisor_tick(
+            config,
+            config_path=str(getattr(args, "config", "") or ""),
+            max_tasks=config.max_tasks_per_tick,
+            spawn=spawn,
+        )
+        started = tick_res.get("started") or []
+        rounds.append(
+            {
+                "status": tick_res.get("status"),
+                "started_count": len(started),
+                "reason": tick_res.get("reason", ""),
+            }
+        )
+        for item in started:
+            inner = item.get("result")
+            if isinstance(inner, dict):
+                handler_res = inner.get("result") if isinstance(inner.get("result"), dict) else inner
+                state = str(handler_res.get("status") or inner.get("status") or "")
+                if state == "submitted":
+                    submitted.append(handler_res)
+                elif state == "step_advanced":
+                    step_advanced.append(handler_res)
+                elif state == "needs_review":
+                    needs_review.append(handler_res)
+                elif inner.get("error"):
+                    errors.append({"task_id": item.get("task_id"), "error": inner.get("error")})
+            elif item.get("error"):
+                errors.append({"task_id": item.get("task_id"), "error": item.get("error")})
+        if spawn or not started or tick_res.get("status") not in {"ok"}:
+            break
+
+    summary = {
+        "ok": not errors,
+        "mode": effective_mode,
+        "submit": effective_submit,
+        "dry_run": config.dry_run,
+        "intake": intake_result,
+        "enqueued": enqueued_tasks,
+        "rounds": rounds,
+        "submitted": submitted,
+        "step_advanced": step_advanced,
+        "needs_review": needs_review,
+        "errors": errors,
+    }
+    _print(summary, getattr(args, "json", False))
+    return 0 if summary["ok"] else 1
+
+
 def cmd_doctor(args) -> int:
     config = _config(args)
     checks: dict[str, Any] = {}
@@ -570,6 +852,49 @@ def build_parser() -> argparse.ArgumentParser:
     receipt.add_argument("id", type=int)
     receipt.add_argument("--evidence", required=True, help="path to confirmation.json from the crashed run")
     receipt.set_defaults(func=cmd_verify_receipt)
+
+    build_res = sub.add_parser(
+        "build-resume",
+        help="build a verified 1-page ATS keyword-tailored PDF resume for an application or JD",
+    )
+    build_res.add_argument("--id", type=int, default=0, help="application id in the queue")
+    build_res.add_argument("--title", default="", help="standalone role title")
+    build_res.add_argument("--company", default="", help="standalone company name")
+    build_res.add_argument("--jd-file", default="", help="path to a plain-text JD file")
+    build_res.add_argument("--jd-text", default="", help="inline JD text")
+    build_res.add_argument("--focus", default="", help="comma-separated focus keywords")
+    build_res.add_argument("--out-dir", default="", help="override output directory")
+    build_res.add_argument("--no-compile", action="store_true", help="emit .tex and ATS score without pdflatex")
+    build_res.add_argument("--json", action="store_true")
+    build_res.set_defaults(func=cmd_build_resume)
+
+    infer_cmd = sub.add_parser(
+        "infer-questions",
+        help="infer answers for vague/compound form questions from candidate config and JD",
+    )
+    infer_cmd.add_argument("--id", type=int, default=0, help="application id in the queue")
+    infer_cmd.add_argument("--dump", default="", help="path to a form dump JSON file")
+    infer_cmd.add_argument("--show-values", action="store_true", help="include resolved values (operator only)")
+    infer_cmd.set_defaults(func=cmd_infer_questions)
+
+    autopilot = sub.add_parser(
+        "autopilot",
+        help="end-to-end automated application pipeline (intake -> ATS resume -> infer -> multi-step -> submit)",
+    )
+    autopilot.add_argument("--limit", type=int, default=None, help="max applications to process")
+    autopilot.add_argument("--id", type=int, default=0, help="target a single application id")
+    autopilot.add_argument(
+        "--auto-submit",
+        action="store_true",
+        help="run in full auto-submit mode (still requires application_policy.json full_auto_submit=true)",
+    )
+    autopilot.add_argument("--review-only", action="store_true", help="prepare plans for review without submitting")
+    autopilot.add_argument("--skip-intake", action="store_true", help="process already queued rows without new intake")
+    autopilot.add_argument("--max-rounds", type=int, default=6, help="max drain rounds for multi-step portals")
+    autopilot.add_argument("--spawn", action="store_true", help="spawn detached workers instead of draining inline")
+    autopilot.add_argument("--dry-run", action="store_true", help="prepare resumes/inferences/prompts without model calls")
+    autopilot.add_argument("--json", action="store_true")
+    autopilot.set_defaults(func=cmd_autopilot)
 
     doctor = sub.add_parser("doctor", help="check binaries, DBs, prompts and policy")
     doctor.add_argument("--json", action="store_true")

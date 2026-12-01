@@ -1,5 +1,6 @@
 .PHONY: scan hot discover discover-ddgs search-setup site test validate init list boards \
 	agent-init agent-doctor agent-status agent-tasks agent-tick agent-search agent-apply agent-opencode \
+	agent-autopilot agent-autopilot-review agent-build-resume \
 	durable-setup durable-smoke
 
 scan:
@@ -64,6 +65,15 @@ agent-discover:
 
 agent-apply:
 	python3 -m jobscan.agent enqueue-apply --limit 3
+
+agent-autopilot:
+	python3 -m jobscan.agent autopilot --auto-submit --limit 3 --json
+
+agent-autopilot-review:
+	python3 -m jobscan.agent autopilot --review-only --limit 3 --json
+
+agent-build-resume:
+	python3 -m jobscan.agent build-resume --id $(ID) --json
 
 agent-opencode:
 	python3 -m jobscan.agent install-opencode --force

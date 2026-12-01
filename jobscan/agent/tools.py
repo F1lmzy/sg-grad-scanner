@@ -318,11 +318,141 @@ def form_dump(application_id: int, config: AgentConfig | None = None) -> dict[st
         return {"ok": False, "error": f"{type(error).__name__}: {error}"[:800]}
 
 
+def inferred_store_path(config: AgentConfig, application_id: int) -> Path:
+    return config.db_path.parent / "agent" / "inferred" / f"app-{int(application_id)}.json"
+
+
+def fetch_job_description(config: AgentConfig, job: dict[str, Any]) -> str:
+    """Look up the posting's full job description from ``scan_db`` when available."""
+    posting_key = str(job.get("posting_key") or job.get("source_job_id") or "").strip()
+    url = str(job.get("url") or "").strip()
+    if not posting_key and not url:
+        return ""
+    if not config.scan_db.is_file():
+        return ""
+    try:
+        conn = sqlite3.connect(str(config.scan_db))
+        conn.row_factory = sqlite3.Row
+        try:
+            row = None
+            if posting_key:
+                row = conn.execute(
+                    "SELECT description FROM postings WHERE key=? LIMIT 1",
+                    (posting_key,),
+                ).fetchone()
+            if row is None and url:
+                row = conn.execute(
+                    "SELECT description FROM postings WHERE url=? LIMIT 1",
+                    (url,),
+                ).fetchone()
+            return str((row["description"] if row else "") or "").strip()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return ""
+
+
+def resume_build(
+    application_id: int,
+    *,
+    jd_text: str = "",
+    focus_keywords: list[str] | None = None,
+    config: AgentConfig | None = None,
+) -> dict[str, Any]:
+    """Build a verified 1-page ATS keyword-tailored PDF resume for one application."""
+    from ..apply.resume_builder import ResumeBuildError, build_tailored_resume
+
+    config = _config(config)
+    application_id = _scoped_application_id(application_id)
+    if not config.resume_builder.enabled:
+        return {"ok": False, "error": "resume_builder is disabled in config/agent.json"}
+    job = apply_queue.get_job(application_id, db_path=str(config.apply_db))
+    if job is None:
+        return {"ok": False, "error": "application not found"}
+    try:
+        profile = Profile.load(config.profile, config.policy)
+    except ProfileError as error:
+        return {"ok": False, "error": str(error)}
+
+    db_desc = fetch_job_description(config, job)
+    combined_desc = "\n\n".join(part for part in (str(jd_text or "").strip(), db_desc) if part)
+    try:
+        result = build_tailored_resume(
+            title=str(job.get("title") or ""),
+            company=str(job.get("company") or ""),
+            description=combined_desc,
+            focus_keywords=focus_keywords,
+            application_id=application_id,
+            profile=profile,
+            bank_path=config.resume_builder.bank_path,
+            output_dir=config.resume_builder.output_dir,
+            pdflatex_bin=config.resume_builder.pdflatex_bin,
+            compile_pdf=True,
+        )
+    except ResumeBuildError as error:
+        return {"ok": False, "error": str(error)[:800]}
+
+    try:
+        apply_queue.set_resume_path(
+            application_id, str(result.pdf_path), db_path=str(config.apply_db)
+        )
+    except ValueError:
+        pass
+
+    return {
+        "ok": True,
+        "application_id": application_id,
+        "value_from": "computed.tailored_resume_pdf",
+        "approved_by_policy": profile.is_approved_upload(result.pdf_path),
+        **result.as_dict(),
+    }
+
+
+def infer_answers_tool(
+    application_id: int,
+    questions: list[dict[str, Any]],
+    *,
+    jd_text: str = "",
+    config: AgentConfig | None = None,
+) -> dict[str, Any]:
+    """Infer answers for vague/compound form questions and persist local bindings."""
+    from ..apply.inference import infer_form_answers, save_inferred_store
+
+    config = _config(config)
+    application_id = _scoped_application_id(application_id)
+    job = apply_queue.get_job(application_id, db_path=str(config.apply_db))
+    if job is None:
+        return {"ok": False, "error": "application not found"}
+    try:
+        profile = Profile.load(config.profile, config.policy)
+    except ProfileError as error:
+        return {"ok": False, "error": str(error)}
+
+    db_desc = fetch_job_description(config, job)
+    combined_desc = "\n\n".join(part for part in (str(jd_text or "").strip(), db_desc) if part)
+    tailored_path = str(job.get("resume_path") or "").strip() or None
+    report = infer_form_answers(
+        questions,
+        profile,
+        job=job,
+        description=combined_desc,
+        tailored_resume_path=tailored_path,
+    )
+    save_inferred_store(inferred_store_path(config, application_id), report, merge=True)
+    return {
+        "ok": True,
+        "application_id": application_id,
+        **report.redacted_payload(),
+    }
+
+
 def plan_validate(
     application_id: int,
     plan: dict[str, Any] | str,
     config: AgentConfig | None = None,
 ) -> dict[str, Any]:
+    from ..apply.inference import load_inferred_values
+
     config = _config(config)
     application_id = _scoped_application_id(application_id)
     if isinstance(plan, str):
@@ -336,7 +466,18 @@ def plan_validate(
         return {"ok": False, "error": "plan must be a JSON object"}
     try:
         profile = Profile.load(config.profile, config.policy)
-        resolved = resolve_plan_values(plan, profile, profile.policy)
+        job = apply_queue.get_job(application_id, db_path=str(config.apply_db)) or {}
+        inferred_values = load_inferred_values(inferred_store_path(config, application_id))
+        description = fetch_job_description(config, job) if job else ""
+        resolved = resolve_plan_values(
+            plan,
+            profile,
+            profile.policy,
+            job=job,
+            description=description,
+            inferred_values=inferred_values,
+            tailored_resume_path=job.get("resume_path"),
+        )
         base = config.db_path.parent / "agent" / "tool-runs"
         outdir = base / f"validate-{int(application_id)}-{uuid.uuid4().hex[:8]}"
         outdir.mkdir(parents=True, exist_ok=True)
@@ -392,6 +533,9 @@ def policy_summary(config: AgentConfig | None = None) -> dict[str, Any]:
     return {
         "ok": True,
         "full_auto_submit": bool(policy.get("full_auto_submit")),
+        "allow_tailored_resumes": bool(policy.get("allow_tailored_resumes")),
+        "verification_code_access_confirmed": bool(policy.get("verification_code_access_confirmed")),
+        "account_creation_confirmed": bool(policy.get("account_creation_confirmed")),
         "work_authorization": policy.get("work_authorization"),
         "salary_expectations": policy.get("salary_expectations"),
         "optional_self_identification": policy.get("optional_self_identification"),

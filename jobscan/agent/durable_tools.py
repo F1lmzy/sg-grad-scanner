@@ -92,6 +92,39 @@ def _policy_summary(_args: dict[str, Any], config: AgentConfig) -> dict[str, Any
     return tools.policy_summary(config=config)
 
 
+def _resume_build(args: dict[str, Any], config: AgentConfig) -> dict[str, Any]:
+    focus = args.get("focus_keywords")
+    if isinstance(focus, str):
+        focus = [item.strip() for item in focus.split(",") if item.strip()]
+    elif not isinstance(focus, list):
+        focus = None
+    return tools.resume_build(
+        int(args.get("application_id") or 0),
+        jd_text=str(args.get("jd_text") or ""),
+        focus_keywords=focus,
+        config=config,
+    )
+
+
+def _infer_answers(args: dict[str, Any], config: AgentConfig) -> dict[str, Any]:
+    questions = args.get("questions")
+    if isinstance(questions, str):
+        try:
+            questions = json.loads(questions)
+        except ValueError:
+            return {"ok": False, "error": "questions must be a JSON list or object"}
+    if isinstance(questions, dict):
+        questions = [questions]
+    if not isinstance(questions, list):
+        return {"ok": False, "error": "questions must be a list of form field objects"}
+    return tools.infer_answers_tool(
+        int(args.get("application_id") or 0),
+        questions,
+        jd_text=str(args.get("jd_text") or ""),
+        config=config,
+    )
+
+
 TOOL_ACTIONS: dict[str, Callable[[dict[str, Any], AgentConfig], dict[str, Any]]] = {
     "jobscan_search_pending": _pending,
     "jobscan_search_probe": _probe,
@@ -104,6 +137,8 @@ TOOL_ACTIONS: dict[str, Callable[[dict[str, Any], AgentConfig], dict[str, Any]]]
     "jobscan_profile_catalog": _profile_catalog,
     "jobscan_application_mark": _application_mark,
     "jobscan_policy_summary": _policy_summary,
+    "jobscan_resume_build": _resume_build,
+    "jobscan_infer_answers": _infer_answers,
 }
 
 

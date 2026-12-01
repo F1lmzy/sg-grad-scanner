@@ -333,6 +333,22 @@ def get_job(job_id, db_path=None):
         connection.close()
 
 
+def set_resume_path(job_id, resume_path, db_path=None, now=None):
+    """Record a tailored/selected resume path on an application row."""
+    connection = _connect(db_path)
+    try:
+        cursor = connection.execute(
+            "UPDATE applications SET resume_path=?, updated_at=? WHERE id=?",
+            (str(resume_path), _iso(now), int(job_id)),
+        )
+        if cursor.rowcount != 1:
+            connection.rollback()
+            raise ValueError(f"application {job_id} not found")
+        connection.commit()
+    finally:
+        connection.close()
+
+
 def claim_job(job_id, db_path=None, now=None, stale_minutes=45):
     """Claim a specific queued application.
 
@@ -406,7 +422,9 @@ def _validate_confirmation(row, evidence):
         if not re.search(
             r"thank you.{0,100}application|(?:we have )?received your application|"
             r"your application (?:has been|was|is) (?:received|submitted)|"
-            r"application successfully submitted",
+            r"application successfully submitted|"
+            r"thanks? for your application|thank you for your interest|"
+            r"successfully applied|your application is complete",
             text, re.I,
         ):
             raise ValueError("confirmation page text is not explicit")

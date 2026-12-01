@@ -129,6 +129,8 @@ def profile_catalog(profile: Any, policy: dict[str, Any]) -> dict[str, Any]:
             paths.append({"path": root, "type": "list"})
         else:
             paths.append({"path": root, "type": type(value).__name__})
+    from ...apply.inference import redacted_candidate_facts
+
     policy_keys = [
         key for key in (
             "application_email", "salary_expectations", "work_authorization",
@@ -139,13 +141,31 @@ def profile_catalog(profile: Any, policy: dict[str, Any]) -> dict[str, Any]:
         "profile_paths": paths[:400],
         "policy_paths": [f"policy.{key}" for key in policy_keys],
         "computed_paths": [
-            "computed.full_name", "computed.phone_digits", "computed.city",
-            "computed.country", "computed.linkedin", "computed.github",
+            "computed.full_name", "computed.first_name", "computed.last_name",
+            "computed.email", "computed.application_email",
+            "computed.phone_digits", "computed.city", "computed.country",
+            "computed.linkedin", "computed.github",
             "computed.start_month", "computed.start_year",
             "computed.grad_month", "computed.grad_year",
+            "computed.grad_date_iso", "computed.earliest_start_iso",
+            "computed.resume_pdf", "computed.tailored_resume_pdf",
+            "computed.cover_letter", "computed.why_company", "computed.about_me",
+            "computed.most_recent_employer", "computed.most_recent_title",
+            "computed.expected_annual_sgd", "computed.total_experience_years",
+            "computed.skills_csv", "computed.languages_csv",
+            "computed.sponsorship_yes_no",
+            "computed.authorized_without_sponsorship_yes_no",
+            "computed.currently_employed_yes_no",
+            "computed.citizen_or_pr_yes_no",
         ],
+        "inferred_namespace": (
+            "Use value_from: 'inferred.<key>' for answers produced by "
+            "jobscan_infer_answers or pre-inferred in task_input.inferred_answers."
+        ),
+        "candidate_facts": redacted_candidate_facts(profile),
         "instructions": (
-            "Use value_from for personal data. Literal values are only for "
-            "non-personal form answers; never invent a value."
+            "Use value_from for personal data (profile.*, policy.*, computed.*, "
+            "or inferred.*). Use candidate_facts and jobscan_infer_answers to resolve "
+            "vague or compound questions from config without inventing facts."
         ),
     }

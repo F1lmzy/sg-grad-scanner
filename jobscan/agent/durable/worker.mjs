@@ -134,6 +134,24 @@ function jobscanExtension(manifest) {
 				obj({ application_id: num(), status: str(), reason: str() }),
 			),
 			tool("jobscan_policy_summary", "Redacted sponsorship/salary/upload policy summary.", obj({})),
+			tool(
+				"jobscan_resume_build",
+				"Build a verified 1-page ATS keyword-tailored PDF resume for this application grounded strictly in the candidate's verified resume bank. Returns ATS coverage metrics and value_from 'computed.tailored_resume_pdf'.",
+				obj({
+					application_id: num(),
+					jd_text: opt(s),
+					focus_keywords: opt(arr(s)),
+				}),
+			),
+			tool(
+				"jobscan_infer_answers",
+				"Infer answers for vague, compound, dropdown, or open-ended form questions from the candidate config and JD. Persists local bindings and returns redacted value_from ('inferred.<key>') references and reasoning without exposing raw PII.",
+				obj({
+					application_id: num(),
+					questions: unknown(),
+					jd_text: opt(s),
+				}),
+			),
 		],
 	});
 }

@@ -10,18 +10,38 @@ if (!url) { console.error('usage: node jobform_dump.mjs <url>'); process.exit(1)
 const timeout = parseInt(process.argv[3] || '45000', 10);
 
 const EXTRACT = () => {
+  // Recursively traverse document and all open shadow roots so web-component
+  // portals (e.g. SmartRecruiters spl-input / spl-dropzone) expose their real
+  // inputs, labels, and buttons to the deterministic form inspector.
+  const queryAllDeep = (root, selector, out = [], seen = new Set()) => {
+    if (!root || seen.has(root)) return out;
+    seen.add(root);
+    try {
+      root.querySelectorAll(selector).forEach((el) => out.push(el));
+      root.querySelectorAll('*').forEach((el) => {
+        if (el.shadowRoot) queryAllDeep(el.shadowRoot, selector, out, seen);
+      });
+    } catch { /* ignore inaccessible root */ }
+    return out;
+  };
+
   const labelFor = (el) => {
+    const rootNode = el.getRootNode ? el.getRootNode() : document;
+    if (el.id && rootNode && rootNode.querySelector) {
+      const l = rootNode.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      if (l && l.innerText?.trim()) return l.innerText.trim();
+    }
     if (el.id) {
       const l = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
-      if (l) return l.innerText.trim();
+      if (l && l.innerText?.trim()) return l.innerText.trim();
     }
     const wrap = el.closest('label');
-    if (wrap) return wrap.innerText.trim();
+    if (wrap && wrap.innerText?.trim()) return wrap.innerText.trim();
     let sib = el.previousElementSibling;
     for (let i = 0; i < 4 && sib; i++) {
       if (sib.tagName === 'LABEL' || sib.tagName === 'LEGEND') return sib.innerText.trim();
       const cand = sib.querySelector?.('label');
-      if (cand) return cand.innerText.trim();
+      if (cand && cand.innerText?.trim()) return cand.innerText.trim();
       sib = sib.previousElementSibling;
     }
     const row = el.closest('div,section,li,fieldset');
@@ -38,8 +58,9 @@ const EXTRACT = () => {
     }
     const labelledBy = el.getAttribute('aria-labelledby');
     if (labelledBy) {
+      const lookup = (id) => (rootNode && rootNode.getElementById ? rootNode.getElementById(id) : null) || document.getElementById(id);
       const parts = labelledBy.split(/\s+/)
-        .map((id) => document.getElementById(id))
+        .map(lookup)
         .filter(Boolean)
         .map((n) => (n.innerText || '').trim())
         .filter(Boolean);
@@ -47,6 +68,12 @@ const EXTRACT = () => {
     }
     if (el.getAttribute('aria-label')) return el.getAttribute('aria-label');
     if (el.getAttribute('placeholder')) return el.getAttribute('placeholder');
+    // Shadow-DOM host element often carries the label attribute (SmartRecruiters spl-input)
+    if (rootNode && rootNode.host) {
+      const host = rootNode.host;
+      const hostLabel = host.getAttribute('label') || host.getAttribute('aria-label') || host.getAttribute('placeholder');
+      if (hostLabel && hostLabel.trim()) return hostLabel.trim();
+    }
     return '';
   };
 
@@ -59,9 +86,10 @@ const EXTRACT = () => {
   ].join(',');
 
   const fields = [];
-  document.querySelectorAll(sel).forEach((el, i) => {
+  queryAllDeep(document, sel).forEach((el) => {
     const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0 && !el.offsetParent) return;
+    const isFile = el.tagName === 'INPUT' && (el.type || '').toLowerCase() === 'file';
+    if (!isFile && r.width === 0 && r.height === 0 && !el.offsetParent) return;
     const f = {
       tag: el.tagName.toLowerCase(),
       type: el.type || null,
@@ -123,7 +151,7 @@ const EXTRACT = () => {
   // run can navigate straight to the form instead of clicking a submit-labelled
   // opener, which the fill engine treats as a submission.
   const openers = [];
-  document.querySelectorAll('a,button,[role=button],input[type=submit],input[type=button]').forEach((el) => {
+  queryAllDeep(document, 'a,button,[role=button],input[type=submit],input[type=button]').forEach((el) => {
     const text = ((el.getAttribute('aria-label') || el.innerText || el.value || '') + '')
       .trim().replace(/\s+/g, ' ');
     if (!text || text.length > 60) return;
@@ -142,7 +170,7 @@ const EXTRACT = () => {
   // control when several share a label (Workday's My Experience has three "Add"s,
   // one per section) without ever using a positional nth selector.
   const controls = [];
-  document.querySelectorAll('button,[role=button],a,input[type=submit],input[type=button]').forEach((el) => {
+  queryAllDeep(document, 'button,[role=button],a,input[type=submit],input[type=button]').forEach((el) => {
     const text = ((el.getAttribute('aria-label') || el.innerText || el.value || '') + '')
       .trim().replace(/\s+/g, ' ');
     if (!text || text.length > 60) return;

@@ -142,6 +142,42 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "description": "Redacted policy summary: sponsorship, salary, upload allowlist.",
         "inputSchema": _schema({}),
     },
+    {
+        "name": "jobscan_resume_build",
+        "description": (
+            "Build a verified 1-page ATS keyword-tailored PDF resume for this application "
+            "grounded strictly in the candidate's verified resume bank. Returns ATS metrics "
+            "and value_from 'computed.tailored_resume_pdf'."
+        ),
+        "inputSchema": _schema(
+            {
+                "application_id": {"type": "integer", "minimum": 1},
+                "jd_text": {"type": "string", "maxLength": 20000},
+                "focus_keywords": {
+                    "type": "array",
+                    "items": {"type": "string", "maxLength": 60},
+                    "maxItems": 25,
+                },
+            },
+            ["application_id"],
+        ),
+    },
+    {
+        "name": "jobscan_infer_answers",
+        "description": (
+            "Infer answers for vague, compound, dropdown, or open-ended form questions from "
+            "the candidate config and JD. Persists local bindings and returns redacted "
+            "value_from ('inferred.<key>') references without exposing raw PII."
+        ),
+        "inputSchema": _schema(
+            {
+                "application_id": {"type": "integer", "minimum": 1},
+                "questions": {"type": "array", "items": {"type": "object"}},
+                "jd_text": {"type": "string", "maxLength": 20000},
+            },
+            ["application_id", "questions"],
+        ),
+    },
 ]
 
 
@@ -179,6 +215,20 @@ def _dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
         )
     if name == "jobscan_policy_summary":
         return tools.policy_summary()
+    if name == "jobscan_resume_build":
+        focus = args.get("focus_keywords")
+        return tools.resume_build(
+            int(args.get("application_id") or 0),
+            jd_text=str(args.get("jd_text") or ""),
+            focus_keywords=focus if isinstance(focus, list) else None,
+        )
+    if name == "jobscan_infer_answers":
+        questions = args.get("questions")
+        return tools.infer_answers_tool(
+            int(args.get("application_id") or 0),
+            questions if isinstance(questions, list) else [],
+            jd_text=str(args.get("jd_text") or ""),
+        )
     raise KeyError(f"unknown tool: {name}")
 
 

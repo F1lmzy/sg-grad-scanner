@@ -1,37 +1,76 @@
 {
-  "enabled": true,
-  "runner": "pi-durable",
-  "db_path": "data/agent.sqlite3",
-  "scan_db": "data/jobscan.sqlite3",
-  "apply_db": "data/applications.sqlite3",
-  "companies": "config/companies.json",
-  "reports_dir": "reports",
-  "apply_config": "config/apply.json",
-  "profile": "application_config.json",
-  "policy": "application_policy.json",
-  "opencode": {
-    "bin": "opencode",
-    "model": "",
-    "search_agent": "jobscan-search",
-    "apply_agent": "jobscan-apply",
-    "timeout_seconds": 900,
-    "standalone": false,
-    "dry_run": false,
-    "extra_args": [],
-    "max_prompt_chars": 60000
+  "apply": {
+    "allow_account_creation": false,
+    "allow_verify_code": true,
+    "auto_submit_portals": [],
+    "enabled": true,
+    "infer_vague_questions": true,
+    "max_per_day": 13,
+    "max_steps": 8,
+    "mode": "review",
+    "predump": true,
+    "require_receipt": true,
+    "submit": false,
+    "tailor_resume": true
   },
+  "apply_config": "config/apply.json",
+  "apply_db": "data/applications.sqlite3",
   "budgets": {
+    "daily_cost_limit": 5.0,
+    "daily_task_limit": 24,
+    "heartbeat_seconds": 30,
+    "lease_seconds": 1200,
+    "max_attempts": 3,
     "max_concurrent": 2,
     "max_tasks_per_tick": 2,
-    "max_attempts": 3,
-    "lease_seconds": 1200,
-    "heartbeat_seconds": 30,
-    "daily_task_limit": 24,
-    "daily_cost_limit": 5.0,
     "retry_backoff_seconds": 120
   },
-  "search": {
+  "companies": "config/companies.json",
+  "db_path": "data/agent.sqlite3",
+  "durable": {
+    "browse_cli": "/home/kavin/browse/cli/dist/cli.mjs",
+    "browse_enabled": true,
+    "browse_execute_timeout_seconds": 120,
+    "db_path": "data/agent-durable.sqlite3",
+    "model": "deepseek-v4.1-flash",
+    "node_bin": "node",
+    "package_dir": "jobscan/agent/durable",
+    "provider": "opencode-go",
+    "tool_timeout_seconds": 150
+  },
+  "enabled": true,
+  "opencode": {
+    "apply_agent": "jobscan-apply",
+    "bin": "opencode",
+    "dry_run": false,
+    "extra_args": [],
+    "max_prompt_chars": 60000,
+    "model": "",
+    "search_agent": "jobscan-search",
+    "standalone": false,
+    "timeout_seconds": 900
+  },
+  "policy": "application_policy.json",
+  "profile": "application_config.json",
+  "reports_dir": "reports",
+  "resume_builder": {
+    "bank_path": "config/resume_bank.json",
     "enabled": true,
+    "output_dir": "data/resumes",
+    "pdflatex_bin": "pdflatex"
+  },
+  "runner": "pi-durable",
+  "scan_db": "data/jobscan.sqlite3",
+  "search": {
+    "channels": [
+      "ddgs"
+    ],
+    "enabled": true,
+    "max_age_days": 14,
+    "max_leads": 12,
+    "max_proposals": 6,
+    "max_searches": 6,
+    "query": "",
     "titles": [
       "software engineer",
       "machine learning engineer",
@@ -39,31 +78,6 @@
       "data scientist",
       "embedded engineer",
       "graduate engineer"
-    ],
-    "channels": ["ddgs"],
-    "query": "",
-    "max_leads": 12,
-    "max_proposals": 6,
-    "max_searches": 6,
-    "max_age_days": 14
-  },
-  "apply": {
-    "enabled": true,
-    "mode": "review",
-    "submit": false,
-    "max_per_day": 3,
-    "require_receipt": true,
-    "predump": true
-  },
-  "durable": {
-    "db_path": "data/agent-durable.sqlite3",
-    "package_dir": "jobscan/agent/durable",
-    "node_bin": "node",
-    "provider": "opencode-go",
-    "model": "deepseek-v4.1-flash",
-    "tool_timeout_seconds": 150,
-    "browse_cli": "/home/kavin/browse/cli/dist/cli.mjs",
-    "browse_enabled": true,
-    "browse_execute_timeout_seconds": 120
+    ]
   }
 }

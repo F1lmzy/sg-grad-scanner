@@ -95,6 +95,20 @@ class ApplySettings:
     max_per_day: int = 3
     require_receipt: bool = True
     predump: bool = True
+    tailor_resume: bool = True
+    infer_vague_questions: bool = True
+    max_steps: int = 8
+    allow_verify_code: bool = True
+    allow_account_creation: bool = False
+    auto_submit_portals: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ResumeBuilderSettings:
+    enabled: bool = True
+    bank_path: Path = ROOT / "config" / "resume_bank.json"
+    output_dir: Path = ROOT / "data" / "resumes"
+    pdflatex_bin: str = "pdflatex"
 
 
 @dataclass(frozen=True)
@@ -147,6 +161,7 @@ class AgentConfig:
     extra_args: tuple[str, ...] = ()
     search: SearchSettings = field(default_factory=SearchSettings)
     apply: ApplySettings = field(default_factory=ApplySettings)
+    resume_builder: ResumeBuilderSettings = field(default_factory=ResumeBuilderSettings)
     runner: str = "opencode"
     durable: DurableSettings = field(default_factory=DurableSettings)
 
@@ -189,6 +204,17 @@ class AgentConfig:
                 "mode": self.apply.mode,
                 "submit": self.apply.submit,
                 "max_per_day": self.apply.max_per_day,
+                "tailor_resume": self.apply.tailor_resume,
+                "infer_vague_questions": self.apply.infer_vague_questions,
+                "max_steps": self.apply.max_steps,
+                "allow_verify_code": self.apply.allow_verify_code,
+                "allow_account_creation": self.apply.allow_account_creation,
+                "auto_submit_portals": list(self.apply.auto_submit_portals),
+            },
+            "resume_builder": {
+                "enabled": self.resume_builder.enabled,
+                "bank_path": str(self.resume_builder.bank_path),
+                "output_dir": str(self.resume_builder.output_dir),
             },
         }
 
@@ -225,6 +251,7 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
 
     search_raw = _section(payload, "search")
     apply_raw = _section(payload, "apply")
+    resume_raw = _section(payload, "resume_builder")
     opencode_raw = _section(payload, "opencode")
     budgets_raw = _section(payload, "budgets")
     durable_raw = _section(payload, "durable")
@@ -258,6 +285,19 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
         max_per_day=_int(apply_raw.get("max_per_day"), 3, minimum=1),
         require_receipt=_bool(apply_raw.get("require_receipt"), True),
         predump=_bool(apply_raw.get("predump"), True),
+        tailor_resume=_bool(apply_raw.get("tailor_resume"), True),
+        infer_vague_questions=_bool(apply_raw.get("infer_vague_questions"), True),
+        max_steps=_int(apply_raw.get("max_steps"), 8, minimum=1),
+        allow_verify_code=_bool(apply_raw.get("allow_verify_code"), True),
+        allow_account_creation=_bool(apply_raw.get("allow_account_creation"), False),
+        auto_submit_portals=_strings(apply_raw.get("auto_submit_portals"), ()),
+    )
+
+    resume_settings = ResumeBuilderSettings(
+        enabled=_bool(resume_raw.get("enabled"), True),
+        bank_path=_path(resume_raw.get("bank_path"), ResumeBuilderSettings().bank_path),
+        output_dir=_path(resume_raw.get("output_dir"), ResumeBuilderSettings().output_dir),
+        pdflatex_bin=str(resume_raw.get("pdflatex_bin") or "pdflatex"),
     )
 
     durable_settings = DurableSettings(
@@ -303,6 +343,7 @@ def load_config(path: str | Path | None = None) -> AgentConfig:
         extra_args=_strings(opencode_raw.get("extra_args"), ()),
         search=search,
         apply=apply_settings,
+        resume_builder=resume_settings,
         runner=runner,
         durable=durable_settings,
     )

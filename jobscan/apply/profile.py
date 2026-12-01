@@ -204,7 +204,17 @@ class Profile:
         candidate = Path(path).expanduser()
         if not candidate.is_file():
             return False
-        return candidate.resolve() in set(self.approved_uploads)
+        if candidate.resolve() in set(self.approved_uploads):
+            return True
+        if _is_true(self.policy.get("allow_tailored_resumes")):
+            from .resume_builder import DEFAULT_OUTPUT_DIR, is_verified_tailored_resume
+
+            tailored_dir = Path(
+                str(self.policy.get("tailored_resumes_dir") or DEFAULT_OUTPUT_DIR)
+            ).expanduser()
+            if is_verified_tailored_resume(candidate, allowed_dir=tailored_dir):
+                return True
+        return False
 
     # -- resume selection ---------------------------------------------
     def resume_variants(self) -> dict[str, dict[str, Any]]:

@@ -16,7 +16,8 @@ PYTHON="${JOBSCAN_PYTHON:-python3}"
 #    work.  Intake and enqueue are idempotent: an unchanged posting or lead set
 #    will not create a second task.
 if "$PYTHON" -c 'import json,sys; sys.exit(0 if json.load(open("config/agent.json"))["apply"]["enabled"] else 1)' 2>/dev/null; then
-  "$PYTHON" scan.py apply enqueue --limit 3 --mode review >/dev/null 2>&1 || true
+  APPLY_MODE="$("$PYTHON" -c 'import json; print(json.load(open("config/agent.json"))["apply"].get("mode", "review"))' 2>/dev/null || echo review)"
+  "$PYTHON" scan.py apply enqueue --limit 3 --mode "$APPLY_MODE" >/dev/null 2>&1 || true
   "$PYTHON" -m jobscan.agent enqueue-apply --limit 3 >/dev/null 2>&1 || true
 fi
 "$PYTHON" -m jobscan.agent enqueue-search --limit 12 >/dev/null 2>&1 || true

@@ -435,27 +435,10 @@ try {
             await page.waitForTimeout(600);
           }
         };
-        // Strategy order matters: the chevron TOGGLES the panel, so opening must not
-        // happen before typing; a widget closed by a stray chevron click keeps the typed
-        // text but never registers a selection, and the step then fails validation.
-        await ctrl.loc.click({ force: true }).catch(async () => { await ctrl.loc.dispatchEvent('click'); });
-        await page.waitForTimeout(500);
-        await page.keyboard.type(value, { delay: 40 }).catch(() => {});
-        await page.waitForTimeout(1400);
-        let typed = await ctrl.loc.inputValue().catch(() => '');
-        if (!typed) {
-          await ctrl.loc.evaluate((el, v) => {
-            if (el.tagName === 'INPUT') {
-              const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-              setter.call(el, v);
-              el.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          }, value).catch(() => {});
-          await page.waitForTimeout(900);
-          typed = await ctrl.loc.inputValue().catch(() => '');
-        }
         const optionSel = '[role=option],[role=listitem],[data-automation-id*=promptOption i],[data-automation-id*=menuItem i],[data-automation-id*=searchResult i],[class*=option i]';
-        const exact = new RegExp('^\\s*' + value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i');
+        const escapedVal = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const exact = new RegExp('^\\s*' + escapedVal + '\\s*$', 'i');
+        const prefix = new RegExp('^\\s*' + escapedVal, 'i');
         const pickFrom = async (filter) => {
           const opts = page.locator(optionSel).filter({ hasText: filter });
           const count = await opts.count().catch(() => 0);
@@ -467,15 +450,69 @@ try {
           }
           return false;
         };
+        const waitMenuReady = async (maxMs = 4000) => {
+          const deadline = Date.now() + maxMs;
+          while (Date.now() < deadline) {
+            const loading = await page
+              .locator('[class*=loading-message i],[class*=menu-notice--loading i]')
+              .filter({ hasText: /loading/i })
+              .first()
+              .isVisible()
+              .catch(() => false);
+            if (!loading) {
+              const hasMatch = await page.locator(optionSel).filter({ hasText: prefix }).first().isVisible().catch(() => false);
+              if (hasMatch) return;
+            }
+            await page.waitForTimeout(300);
+          }
+        };
+        const clearAndType = async () => {
+          await ctrl.loc.click({ force: true }).catch(async () => { await ctrl.loc.dispatchEvent('click'); });
+          await page.waitForTimeout(350);
+          // Clear any pre-existing text (e.g. from a preceding `type` step or failed attempt)
+          // so repeated typing never concatenates into garbled strings.
+          await page.keyboard.press('ControlOrMeta+a').catch(() => {});
+          await page.keyboard.press('Backspace').catch(() => {});
+          await page.waitForTimeout(150);
+          await page.keyboard.type(value, { delay: 40 }).catch(() => {});
+          await page.waitForTimeout(800);
+          await waitMenuReady(4000);
+        };
+
         let picked = false;
         let strategy = 'none';
+        let typed = await ctrl.loc.inputValue().catch(() => '');
+        // If a preceding step already opened and loaded the matching option, click it directly.
+        if (await pickFrom(exact)) {
+          picked = true;
+          strategy = 'already-open-exact';
+        }
+        if (!picked) {
+          // Strategy order matters: the chevron TOGGLES the panel, so opening must not
+          // happen before typing; a widget closed by a stray chevron click keeps the typed
+          // text but never registers a selection, and the step then fails validation.
+          await clearAndType();
+          typed = await ctrl.loc.inputValue().catch(() => '');
+          if (!typed) {
+            await ctrl.loc.evaluate((el, v) => {
+              if (el.tagName === 'INPUT') {
+                const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                setter.call(el, v);
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+            }, value).catch(() => {});
+            await page.waitForTimeout(900);
+            await waitMenuReady(3000);
+            typed = await ctrl.loc.inputValue().catch(() => '');
+          }
+        }
         let seenTexts = [];
         try {
           seenTexts = (await page.locator(optionSel).allInnerTexts())
             .map((t) => t.trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 8);
         } catch { /* panel not rendered */ }
-        if (await pickFrom(exact)) { picked = true; strategy = 'option-exact'; }
-        if (!picked && await pickFrom(new RegExp('^\\s*' + value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'))) {
+        if (!picked && await pickFrom(exact)) { picked = true; strategy = 'option-exact'; }
+        if (!picked && await pickFrom(prefix)) {
           picked = true; strategy = 'option-prefix';
         }
         if (!picked) {
@@ -485,7 +522,8 @@ try {
           const chevron = page.locator('[aria-haspopup=listbox],[data-automation-id*=promptIcon i],[data-automation-id*=promptContainer i],button[aria-expanded]').first();
           await chevron.click({ force: true, timeout: 3000 }).catch(() => {});
           await page.waitForTimeout(900);
-          if (await pickFrom(exact) || await pickFrom(new RegExp('^\\s*' + value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'))) {
+          await waitMenuReady(2500);
+          if (await pickFrom(exact) || await pickFrom(prefix)) {
             picked = true;
             strategy = 'panel-option';
           }
@@ -517,23 +555,21 @@ try {
         if (reactSelect) {
           settled = await reactSelected();
           // The list option can carry more than the plan value (a country list
-          // shows "Singapore +65"), so a selection that starts with the
-          // requested value is the verified truth the control displays.
-          verified = settled !== '' && settled.toLowerCase().startsWith(valueNorm);
+          // shows "Singapore +65" or settles to "+65"), so a matched click that
+          // populated single-value is verified.
+          verified = settled !== '' && (settled.toLowerCase().startsWith(valueNorm) || picked);
           state = settled ? 'single-value: ' + settled : '';
         }
         if (!verified) {
-          await ctrl.loc.click({ force: true }).catch(() => {});
-          await page.waitForTimeout(400);
-          await page.keyboard.type(value, { delay: 40 }).catch(() => {});
-          await page.waitForTimeout(1500);
+          await clearAndType();
           // Same rule as above: click the option that matches, never Enter on whatever
           // the panel happens to highlight.
-          if (await pickFrom(exact)) {
+          if (await pickFrom(exact) || await pickFrom(prefix)) {
+            picked = true;
             await page.waitForTimeout(900);
             if (reactSelect) {
               settled = await reactSelected();
-              verified = settled !== '' && settled.toLowerCase().startsWith(valueNorm);
+              verified = settled !== '' && (settled.toLowerCase().startsWith(valueNorm) || picked);
               if (settled) state = 'single-value: ' + settled;
               strategy += verified ? '+matched-retry' : '+matched-retry-unverified';
             } else {
