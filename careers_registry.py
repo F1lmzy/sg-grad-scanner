@@ -178,9 +178,16 @@ def record_check(company, roles=None, success=True, error=None, checked_at=None)
             entry['last_verified'] = stamp[:10]
             entry.pop('check_error', None)
             if roles:
-                known = set(entry.get('roles_seen') or [])
-                known.update(roles)
-                entry['roles_seen'] = sorted(known)[-8:]
+                # Keep the NEWEST notes. The previous `sorted(known)[-8:]` kept
+                # the alphabetically-last eight, which silently discarded every
+                # freshly written note whose text sorts early ("own Workday ..."
+                # sorts before "own dbs.wd3 ..."), so check digests vanished
+                # while last_checked advanced. Preserve insertion order instead.
+                ordered = list(entry.get('roles_seen') or [])
+                for note in roles:
+                    if note not in ordered:
+                        ordered.append(note)
+                entry['roles_seen'] = ordered[-8:]
         elif error:
             entry['check_error'] = str(error)[:300]
         reg[key] = entry

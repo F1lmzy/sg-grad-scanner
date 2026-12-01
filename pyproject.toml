@@ -1,0 +1,19 @@
+[project]
+name = "jobscan"
+version = "2.0.0"
+description = "Deterministic Singapore company/ATS job scanner"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+# Metasearch discovery channel: `scan.py discover --channel ddgs`
+search = ["ddgs>=9.16,<10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

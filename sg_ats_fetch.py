@@ -67,10 +67,11 @@ LI_QUERIES = [
 # days (posted 02/09/2026, found 26/09/2026) for this reason.
 # Word boundaries keep "marketing" from matching "market".
 MARKETS_DOMAINS = (
-    r'\btrading\b|\bmarkets?\b|\bcurrenc(?:y|ies)\b|\bcommodit(?:y|ies)\b|'
+    r'\btrad(?:ing|er|ers)\b|'
+    r'\bmarkets?\b|\bcurrenc(?:y|ies)\b|\bcommodit(?:y|ies)\b|'
     r'\bequit(?:y|ies)\b|fixed income|\btreasury\b|\bportfolio\b|\binvestment\b'
 )
-DOMAINS = re.compile(r'software|engineer|developer|machine learning|\bml\b|\bai\b|data scien|quant|robotic|electrical|embedded|firmware|full.stack|backend|platform|infrastructure|devops|reliability|analytics|' + MARKETS_DOMAINS, re.I)
+DOMAINS = re.compile(r'software|engineer|developer|machine learning|\bml\b|\bai\b|data scien|quant|robotic|electrical|embedded|firmware|full\s*-?\s*stack|backend|platform|infrastructure|devops|reliability|analytics|' + MARKETS_DOMAINS, re.I)
 SG_HINT = re.compile(r'singapore|\bsg\b|\(sg\)', re.I)
 
 def is_full_time_grad(title):
